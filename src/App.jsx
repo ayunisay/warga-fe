@@ -13,7 +13,7 @@ import AuditLogView from './components/views/AuditLogView';
 import LoginPage from './components/auth/LoginPage';
 import SuratPrintModal from './components/modals/SuratPrintModal';
 import PublicSuratVerifyView from './components/views/PublicSuratVerifyView';
-import { INITIAL_CITIZENS, INITIAL_SURAT, INITIAL_TRANSACTIONS, INITIAL_USERS, INITIAL_ANNOUNCEMENTS, INITIAL_TRANSFER_VERIFICATIONS } from './data/mockData';
+import { INITIAL_CITIZENS, INITIAL_SURAT, INITIAL_TRANSACTIONS, INITIAL_USERS, INITIAL_ANNOUNCEMENTS } from './data/mockData';
 import { INITIAL_AUDIT_LOGS } from './data/auditLogData';
 import api from './services/api';
 import './index.css';
@@ -35,7 +35,6 @@ export default function App() {
   const [transactions, setTransactions] = useState(INITIAL_TRANSACTIONS);
   const [users, setUsers] = useState(INITIAL_USERS);
   const [announcements, setAnnouncements] = useState(INITIAL_ANNOUNCEMENTS);
-  const [transferVerifications, setTransferVerifications] = useState(INITIAL_TRANSFER_VERIFICATIONS);
   const [auditLogs, setAuditLogs] = useState(INITIAL_AUDIT_LOGS);
   const [currentUserRole, setCurrentUserRole] = useState('Ketua RT');
   const [isBackendConnected, setIsBackendConnected] = useState(false);
@@ -60,13 +59,12 @@ export default function App() {
   // Sinkronisasi data awal dari PostgreSQL backend REST API
   const refreshData = async () => {
     try {
-      const [citizensRes, suratRes, trxRes, usersRes, annRes, trfRes] = await Promise.allSettled([
+      const [citizensRes, suratRes, trxRes, usersRes, annRes] = await Promise.allSettled([
         api.citizens.getAll(),
         api.surat.getAll(),
         api.transactions.getAll(),
         api.users.getAll(),
         api.announcements.getAll(),
-        api.transfers.getAll(),
       ]);
 
       if (citizensRes.status === 'fulfilled' && citizensRes.value?.data) {
@@ -85,9 +83,6 @@ export default function App() {
       if (annRes.status === 'fulfilled' && annRes.value?.data) {
         setAnnouncements(annRes.value.data);
       }
-      if (trfRes.status === 'fulfilled' && trfRes.value?.data) {
-        setTransferVerifications(trfRes.value.data);
-      }
     } catch (err) {
       console.warn('API error, using mock fallback:', err);
     }
@@ -105,13 +100,10 @@ export default function App() {
   }, [currentUser]);
 
   // Bila role diubah ke Bendahara dan menu sedang di surat, alihkan ke dashboard
-  // Bila role bukan Bendahara (Ketua RT / Sekretaris) dan subMenu verifikasi, alihkan ke rekap
+  // Bendahara tidak punya akses ke menu Surat
   useEffect(() => {
     if (currentUserRole === 'Bendahara' && activeMenu === 'surat') {
       setActiveMenu('dashboard');
-    }
-    if (currentUserRole !== 'Bendahara' && activeMenu === 'keuangan' && activeSubMenu === 'verifikasi') {
-      setActiveSubMenu('rekap');
     }
   }, [currentUserRole, activeMenu, activeSubMenu]);
   
@@ -175,10 +167,6 @@ export default function App() {
 
   const handleSelectSubMenu = (menu, subMenu) => {
     if (currentUserRole === 'Bendahara' && menu === 'surat') {
-      return;
-    }
-    // Ketua RT dan Sekretaris tidak diberi akses ke verifikasi pembayaran transfer
-    if (currentUserRole !== 'Bendahara' && menu === 'keuangan' && subMenu === 'verifikasi') {
       return;
     }
     setActiveMenu(menu);
@@ -340,168 +328,6 @@ export default function App() {
     }
   };
 
-  const handleCitizenPayIuran = async (citizenId, nominal, citizenNama, paymentDetails = {}) => {
-    // Jika pembayaran via Payment Gateway Otomatis (QRIS Dinamis / Virtual Account)
-    if (paymentDetails.isGateway) {
-      setCitizens(prev => prev.map(c => {
-        if (c.id === citizenId || c.nama === citizenNama) {
-          return { ...c, statusIuran: 'Lunas' };
-        }
-        return c;
-      }));
-
-      if (currentUser && (currentUser.id === citizenId || currentUser.nama === citizenNama)) {
-        setCurrentUser(prev => ({ ...prev, statusIuran: 'Lunas' }));
-      }
-
-      // Sinkronisasi data terbaru dari database backend (kas, verifikasi transfer, warga)
-      await refreshData();
-      return;
-    }
-
-    // Jika via transfer bank manual, tambahkan ke antrean verifikasi transfer Bendahara
-    if (paymentDetails.metode === 'transfer') {
-      const newVerification = {
-        id: `TRF-${Date.now().toString().slice(-6)}`,
-        citizenId: citizenId || 3,
-        namaWarga: citizenNama || 'Andi Pratama',
-        blok: paymentDetails.blok || 'B2',
-        noRumah: paymentDetails.noRumah || '14',
-        periode: paymentDetails.periode || 'Maret 2026',
-        nominal: nominal || 60000,
-        metode: `Transfer Bank ${paymentDetails.bank === 'mandiri' ? 'Mandiri' : 'BCA'}`,
-        rekeningTujuan: paymentDetails.bank === 'mandiri' ? 'Bank Mandiri 156-00-1928374-1 (Kas RT 007)' : 'Bank BCA 731-098-7654 (Kas RT 007)',
-        tanggalTransfer: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' WIB',
-        noReferensi: `TRF-${Date.now().toString().slice(-5)}`,
-        buktiUrl: paymentDetails.buktiTransfer || 'struk_transfer_warga.jpg',
-        status: 'Menunggu Verifikasi',
-        catatanWarga: paymentDetails.catatan || 'Pembayaran transfer diunggah warga dari Portal Warga',
-        catatanBendahara: ''
-      };
-      setTransferVerifications(prev => [newVerification, ...prev]);
-      try {
-        await api.transfers.create(newVerification);
-      } catch (err) {
-        console.warn('API error submitting transfer:', err);
-      }
-    } else {
-      // Pembayaran langsung (QRIS atau Tunai offline terkonfirmasi)
-      setCitizens(prev => prev.map(c => {
-        if (c.id === citizenId || c.nama === citizenNama) {
-          return { ...c, statusIuran: 'Lunas' };
-        }
-        return c;
-      }));
-
-      if (currentUser && (currentUser.id === citizenId || currentUser.nama === citizenNama)) {
-        setCurrentUser(prev => ({ ...prev, statusIuran: 'Lunas' }));
-      }
-
-      const newTrx = {
-        id: `TRX-${Date.now().toString().slice(-4)}`,
-        tanggal: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
-        kategori: 'Pemasukan',
-        sumber: `Iuran Warga - ${citizenNama}`,
-        keterangan: `Iuran (${paymentDetails.periode || 'Maret 2026'}) via ${paymentDetails.metode === 'tunai' ? 'Setor Tunai' : 'QRIS Digital'}`,
-        nominal: nominal || 60000,
-        petugas: paymentDetails.metode === 'tunai' ? 'Hj. Endang (Setor Tunai)' : 'Sistem QRIS RT 007'
-      };
-      setTransactions(prev => [newTrx, ...prev]);
-      try {
-        await api.transactions.create(newTrx);
-        if (citizenId) {
-          await api.citizens.toggleIuran(citizenId);
-        }
-      } catch (err) {
-        console.warn('API error recording transaction:', err);
-      }
-    }
-  };
-
-  const handleApproveTransfer = async (verificationId, catatanBendahara = '') => {
-    let verifiedItem = null;
-    setTransferVerifications(prev => prev.map(item => {
-      if (item.id === verificationId) {
-        verifiedItem = item;
-        return {
-          ...item,
-          status: 'Terverifikasi',
-          catatanBendahara: catatanBendahara || 'Pembayaran valid & telah masuk mutasi kas RT 007'
-        };
-      }
-      return item;
-    }));
-
-    if (verifiedItem) {
-      // 1. Update status citizen to Lunas
-      setCitizens(prev => prev.map(c => {
-        if (c.id === verifiedItem.citizenId || c.nama === verifiedItem.namaWarga) {
-          return { ...c, statusIuran: 'Lunas' };
-        }
-        return c;
-      }));
-
-      // 2. Add into kas transactions
-      const newTrx = {
-        id: `TRX-${Date.now().toString().slice(-4)}`,
-        tanggal: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
-        kategori: 'Pemasukan',
-        sumber: `Iuran Warga - ${verifiedItem.namaWarga}`,
-        keterangan: `Verifikasi transfer iuran ${verifiedItem.periode} (${verifiedItem.metode})`,
-        nominal: verifiedItem.nominal,
-        petugas: 'Hj. Endang (Bendahara)'
-      };
-      setTransactions(prev => [newTrx, ...prev]);
-
-      addAuditLog(
-        'APPROVE', 
-        'Keuangan & Kas', 
-        `Verifikasi pembayaran transfer iuran warga ${verifiedItem.namaWarga} (${verifiedItem.periode}) ke kas RT`, 
-        `Transfer ${verificationId} (Rp ${Number(verifiedItem.nominal || 0).toLocaleString('id-ID')})`,
-        { metode: verifiedItem.metode, noRef: verifiedItem.noReferensi }
-      );
-
-      try {
-        await api.transfers.verify(verificationId, {
-          status: 'Terverifikasi',
-          catatanBendahara: catatanBendahara || 'Pembayaran valid & telah masuk mutasi kas RT 007'
-        });
-      } catch (err) {
-        console.warn('API error approving transfer:', err);
-      }
-    }
-  };
-
-  const handleRejectTransfer = async (verificationId, catatanPenolakan = '') => {
-    const reason = catatanPenolakan || 'Bukti transfer tidak valid atau dana belum masuk rekening RT.';
-    setTransferVerifications(prev => prev.map(item => {
-      if (item.id === verificationId) {
-        return {
-          ...item,
-          status: 'Ditolak',
-          catatanBendahara: reason
-        };
-      }
-      return item;
-    }));
-
-    addAuditLog(
-      'REJECT', 
-      'Keuangan & Kas', 
-      `Menolak bukti pembayaran transfer warga. Catatan: ${reason}`, 
-      `Transfer ${verificationId}`
-    );
-
-    try {
-      await api.transfers.verify(verificationId, {
-        status: 'Ditolak',
-        catatanBendahara: reason
-      });
-    } catch (err) {
-      console.warn('API error rejecting transfer:', err);
-    }
-  };
-
   const handleAddAnnouncement = async (newAnn) => {
     setAnnouncements(prev => [newAnn, ...prev]);
     try {
@@ -581,10 +407,8 @@ export default function App() {
           citizen={currentUser}
           suratList={suratList}
           announcements={announcements}
-          transferVerifications={transferVerifications}
           onAddSurat={handleAddSurat}
           onOpenSuratModal={(surat) => setSelectedSuratForPrint(surat)}
-          onPayIuran={handleCitizenPayIuran}
           onLogout={handleLogout}
         />
 
@@ -624,7 +448,7 @@ export default function App() {
           title={getPageTitle()}
           onToggleSidebar={() => setIsSidebarOpen(true)}
           currentUserRole={currentUserRole}
-          onLogout={() => setCurrentUser(null)}
+          currentUserName={currentUser.nama}
         />
 
         {/* Page Content based on active navigation */}
@@ -638,6 +462,7 @@ export default function App() {
               onOpenSuratModal={(surat) => setSelectedSuratForPrint(surat)}
               onApproveSurat={handleApproveSurat}
               currentUserRole={currentUserRole}
+              currentUserName={currentUser.nama}
             />
           )}
 
@@ -666,9 +491,6 @@ export default function App() {
               onSelectSubMenu={handleSelectSubMenu}
               citizens={citizens}
               onToggleIuran={handleToggleIuran}
-              transferVerifications={transferVerifications}
-              onApproveTransfer={handleApproveTransfer}
-              onRejectTransfer={handleRejectTransfer}
               currentUserRole={currentUserRole}
             />
           )}

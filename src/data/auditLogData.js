@@ -25,26 +25,6 @@ export const INITIAL_AUDIT_LOGS = [
     }
   },
   {
-    id: 'LOG-2026-002',
-    timestamp: '2026-03-26T09:30:00+07:00',
-    formattedTime: '26 Maret 2026, 09:30 WIB',
-    relativeTime: '1 jam lalu',
-    actorName: 'Sistem Gateway',
-    actorRole: 'Sistem Otomatis',
-    actionType: 'PAYMENT_CALLBACK',
-    module: 'Keuangan & Kas',
-    description: 'Penerimaan Webhook Callback: Pembayaran QRIS Dinamis otomatis lunas',
-    target: 'QRIS-TRX-88219 (Rp 60.000)',
-    ipAddress: '143.244.152.12 (Midtrans/Tripay Gateway)',
-    device: 'Server API Webhook',
-    status: 'SUCCESS',
-    details: {
-      pembayar: 'Budi Santoso',
-      statusBayar: 'Settled',
-      kodeIuran: 'Kebersihan & Keamanan Maret 2026'
-    }
-  },
-  {
     id: 'LOG-2026-003',
     timestamp: '2026-03-25T16:15:40+07:00',
     formattedTime: '25 Maret 2026, 16:15 WIB',

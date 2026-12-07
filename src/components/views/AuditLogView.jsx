@@ -4,6 +4,7 @@ import {
   Eye, X, Wallet, Users, FileText, Bell, Lock, UserCheck, CheckCircle2, AlertCircle, ArrowUpRight, ArrowDownRight, Globe
 } from 'lucide-react';
 import { exportAuditLogsToCsv } from '../../utils/exportUtils';
+import { C, StatTile, SectionHeader, Pill, HeroButton, EmptyState } from '../ui/DashUI';
 
 export default function AuditLogView({ logs = [], currentUserRole = 'Ketua RT' }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -43,7 +44,7 @@ export default function AuditLogView({ logs = [], currentUserRole = 'Ketua RT' }
 
   // KPI calculations
   const totalCount = logs.length;
-  const countKeuangan = logs.filter(l => l.module.includes('Keuangan') || l.actionType === 'PAYMENT_CALLBACK').length;
+  const countKeuangan = logs.filter(l => l.module.includes('Keuangan')).length;
   const countWarga = logs.filter(l => l.module.includes('Warga')).length;
   const countSurat = logs.filter(l => l.module.includes('Surat')).length;
 
@@ -71,8 +72,6 @@ export default function AuditLogView({ logs = [], currentUserRole = 'Ketua RT' }
         return { bg: '#ffe4e6', text: '#e11d48', label: 'REJECT' };
       case 'EXPORT':
         return { bg: '#f3e8ff', text: '#7e22ce', label: 'EXPORT' };
-      case 'PAYMENT_CALLBACK':
-        return { bg: '#d1fae5', text: '#047857', label: 'GATEWAY' };
       case 'LOGIN':
         return { bg: '#f1f5f9', text: '#475569', label: 'LOGIN' };
       default:
@@ -88,216 +87,90 @@ export default function AuditLogView({ logs = [], currentUserRole = 'Ketua RT' }
     return { bg: 'rgba(100, 116, 139, 0.15)', text: '#475569', icon: ShieldCheck };
   };
 
-  const getActorBadge = (role) => {
-    if (role.includes('Ketua')) return { bg: '#e0e7ff', text: '#3730a3' };
-    if (role.includes('Sekretaris')) return { bg: '#e0f2fe', text: '#0369a1' };
-    if (role.includes('Bendahara')) return { bg: '#dcfce7', text: '#15803d' };
-    return { bg: '#f3e8ff', text: '#6b21a8' };
+
+  const ACTION_TONE = {
+    CREATE: 'good', UPDATE: 'warn', DELETE: 'bad', APPROVE: 'good',
+    REJECT: 'bad', EXPORT: 'neutral', LOGIN: 'neutral'
   };
+  const countAuth = logs.filter(l => l.module.includes('Keamanan') || l.actionType === 'LOGIN').length;
 
   return (
-    <div className="audit-log-page" style={{ animation: 'fadeIn 0.25s ease' }}>
-      {/* Top Header Bar */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '16px',
-        marginBottom: '24px'
-      }}>
+    <div className="dash">
+      {/* ===== HERO ===== */}
+      <section className="dash-hero">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <div style={{
-              background: '#e0f2fe',
-              color: '#0284c7',
-              padding: '6px',
-              borderRadius: '8px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <ShieldCheck size={22} />
-            </div>
-            <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
-              Audit Trail & Rekam Jejak Pengurus
-            </h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700 }}>
+              AUDIT TRAIL · RT 007 / RW 030
+            </span>
+            <span style={{ fontSize: '12px', color: '#bbf7d0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <ShieldCheck size={13} /> Rekam jejak terlindungi UU PDP
+            </span>
           </div>
-          <p style={{ fontSize: '13px', color: '#64748b', margin: 0 }}>
-            Perekaman jejak riwayat aktivitas pengurus RT 007, transparansi kas, verifikasi berkas surat, dan perubahan data kependudukan
+          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 6px' }}>
+            Rekam Jejak Pengurus
+          </h1>
+          <p style={{ fontSize: '13.5px', color: '#cbd5e1', maxWidth: '560px', lineHeight: 1.5, margin: 0 }}>
+            Riwayat aktivitas pengurus: transaksi kas, verifikasi surat, dan perubahan data kependudukan.
           </p>
         </div>
 
-        <button 
-          type="button"
-          onClick={() => exportAuditLogsToCsv(filteredLogs)}
-          title="Unduh seluruh rekam jejak audit pengurus ke format file Excel / CSV"
-          style={{
-            background: '#059669',
-            color: '#ffffff',
-            padding: '10px 18px',
-            borderRadius: '10px',
-            fontSize: '13.5px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            border: 'none',
-            cursor: 'pointer',
-            boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)'
-          }}
-        >
-          <Download size={18} /> Unduh Log Audit (CSV)
-        </button>
-      </div>
-
-      {/* 4 Summary Metric Cards */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '16px',
-        marginBottom: '24px'
-      }}>
-        {/* Card 1 */}
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '14px',
-          padding: '18px 20px',
-          border: '1px solid #e2e8f0',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#64748b' }}>Total Aktivitas</span>
-            <div style={{ background: '#f1f5f9', color: '#475569', padding: '6px', borderRadius: '8px' }}>
-              <History size={16} />
-            </div>
-          </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#0f172a', marginTop: '6px' }}>
-            {totalCount} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>Log</span>
-          </div>
-          <span style={{ fontSize: '11.5px', color: '#16a34a', fontWeight: 700 }}>
-            ● Sistem Audit Aktif
-          </span>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <HeroButton
+            primary
+            icon={Download}
+            onClick={() => exportAuditLogsToCsv(filteredLogs)}
+            title="Unduh rekam jejak audit (sesuai filter) ke file CSV (Excel)"
+          >
+            Unduh Log (CSV)
+          </HeroButton>
         </div>
+      </section>
 
-        {/* Card 2 */}
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '14px',
-          padding: '18px 20px',
-          border: '1px solid #e2e8f0',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#64748b' }}>Aksi Kas & Keuangan</span>
-            <div style={{ background: '#e0f2fe', color: '#0284c7', padding: '6px', borderRadius: '8px' }}>
-              <Wallet size={16} />
-            </div>
-          </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#0284c7', marginTop: '6px' }}>
-            {countKeuangan} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>Log</span>
-          </div>
-          <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-            Mutasi, verifikasi & iuran
-          </span>
-        </div>
+      {/* ===== KPI ===== */}
+      <section className="dash-kpi-grid">
+        <StatTile icon={History} label="Total Aktivitas" value={totalCount} unit="log" onClick={handleResetFilters}>
+          <span>{countAuth} aktivitas login & keamanan</span>
+        </StatTile>
+        <StatTile icon={Wallet} label="Kas & Keuangan" value={countKeuangan} unit="log" onClick={() => setFilterModule('Keuangan & Kas')}>
+          <span>Kas masuk, kas keluar & iuran</span>
+        </StatTile>
+        <StatTile icon={Users} label="Data Warga" value={countWarga} unit="log" onClick={() => setFilterModule('Data Warga')}>
+          <span>Tambah, ubah & mutasi warga</span>
+        </StatTile>
+        <StatTile icon={FileText} label="Persuratan" value={countSurat} unit="log" onClick={() => setFilterModule('Permohonan Surat')}>
+          <span>Persetujuan & penolakan surat</span>
+        </StatTile>
+      </section>
 
-        {/* Card 3 */}
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '14px',
-          padding: '18px 20px',
-          border: '1px solid #e2e8f0',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#64748b' }}>Mutasi & Data Warga</span>
-            <div style={{ background: '#dcfce7', color: '#15803d', padding: '6px', borderRadius: '8px' }}>
-              <Users size={16} />
-            </div>
-          </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#15803d', marginTop: '6px' }}>
-            {countWarga} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>Log</span>
-          </div>
-          <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-            Tambah, ubah & hapus KK/NIK
-          </span>
-        </div>
+      {/* ===== PANEL UTAMA ===== */}
+      <section className="dash-card dash-panel">
+        <SectionHeader
+          icon={ShieldCheck}
+          title="Log Aktivitas"
+          subtitle={`Menampilkan ${filteredLogs.length} dari ${logs.length} catatan aktivitas pengurus.`}
+        />
 
-        {/* Card 4 */}
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '14px',
-          padding: '18px 20px',
-          border: '1px solid #e2e8f0',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#64748b' }}>Persetujuan Surat</span>
-            <div style={{ background: '#ffedd5', color: '#ea580c', padding: '6px', borderRadius: '8px' }}>
-              <FileText size={16} />
-            </div>
-          </div>
-          <div style={{ fontSize: '28px', fontWeight: 800, color: '#ea580c', marginTop: '6px' }}>
-            {countSurat} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>Log</span>
-          </div>
-          <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-            Tanda tangan & verifikasi berkas
-          </span>
-        </div>
-      </div>
-
-      {/* Main Table Container */}
-      <div style={{
-        background: '#ffffff',
-        borderRadius: '16px',
-        padding: '22px 24px',
-        border: '1px solid #e2e8f0',
-        boxShadow: 'var(--shadow-sm)'
-      }}>
-        {/* Filter Controls Row */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '14px',
-          paddingBottom: '16px',
-          borderBottom: '1px solid #f1f5f9',
-          marginBottom: '16px'
-        }}>
-          {/* Left: Search input */}
-          <div style={{ flex: '1 1 240px', minWidth: '220px', position: 'relative' }}>
-            <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '12px' }} />
-            <input 
+        {/* Filter */}
+        <div className="dash-toolbar">
+          <div style={{ position: 'relative', flex: '1 1 260px' }}>
+            <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
               type="text"
+              className="dash-input"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari pengurus, aktivitas, ID log..."
-              style={{
-                width: '100%',
-                padding: '9px 12px 9px 36px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '13px'
-              }}
+              placeholder="Cari ID, pengurus, deskripsi, target, atau IP..."
+              style={{ paddingLeft: '36px' }}
             />
           </div>
-
-          {/* Right dropdowns: Modul, Aksi, Pengurus */}
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            {/* Filter Modul */}
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <select
+              className={`dash-select${filterModule !== 'Semua' ? ' is-active' : ''}`}
+              style={{ width: 'auto' }}
               value={filterModule}
               onChange={(e) => setFilterModule(e.target.value)}
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '13px',
-                background: '#ffffff',
-                color: '#334155'
-              }}
+              aria-label="Filter modul"
             >
               <option value="Semua">Semua Modul</option>
               <option value="Data Warga">Data Warga</option>
@@ -306,246 +179,110 @@ export default function AuditLogView({ logs = [], currentUserRole = 'Ketua RT' }
               <option value="Papan Informasi">Papan Informasi</option>
               <option value="Keamanan & Autentikasi">Keamanan & Login</option>
             </select>
-
-            {/* Filter Action */}
             <select
+              className={`dash-select${filterAction !== 'Semua' ? ' is-active' : ''}`}
+              style={{ width: 'auto' }}
               value={filterAction}
               onChange={(e) => setFilterAction(e.target.value)}
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '13px',
-                background: '#ffffff',
-                color: '#334155'
-              }}
+              aria-label="Filter tipe aksi"
             >
-              <option value="Semua">Semua Tipe Aksi</option>
-              <option value="CREATE">CREATE (Tambah Data)</option>
-              <option value="UPDATE">UPDATE (Perubahan Data)</option>
-              <option value="DELETE">DELETE (Penghapusan)</option>
-              <option value="APPROVE">APPROVE (Persetujuan)</option>
-              <option value="REJECT">REJECT (Penolakan)</option>
-              <option value="EXPORT">EXPORT (Unduh CSV)</option>
-              <option value="PAYMENT_CALLBACK">PAYMENT (Gateway)</option>
+              <option value="Semua">Semua Aksi</option>
+              <option value="CREATE">CREATE (Tambah)</option>
+              <option value="UPDATE">UPDATE (Ubah)</option>
+              <option value="DELETE">DELETE (Hapus)</option>
+              <option value="APPROVE">APPROVE (Setujui)</option>
+              <option value="REJECT">REJECT (Tolak)</option>
+              <option value="EXPORT">EXPORT (Unduh)</option>
               <option value="LOGIN">LOGIN (Sesi)</option>
             </select>
-
-            {/* Filter Actor Role */}
             <select
+              className={`dash-select${filterActor !== 'Semua' ? ' is-active' : ''}`}
+              style={{ width: 'auto' }}
               value={filterActor}
               onChange={(e) => setFilterActor(e.target.value)}
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '13px',
-                background: '#ffffff',
-                color: '#334155'
-              }}
+              aria-label="Filter pengurus"
             >
               <option value="Semua">Semua Pengurus</option>
-              <option value="Ketua RT">Ketua RT (H. Bambang)</option>
-              <option value="Sekretaris">Sekretaris (Ahmad Fauzi)</option>
-              <option value="Bendahara">Bendahara (Hj. Endang)</option>
-              <option value="Sistem Otomatis">Sistem Otomatis / Webhook</option>
+              <option value="Ketua RT">Ketua RT</option>
+              <option value="Sekretaris">Sekretaris</option>
+              <option value="Bendahara">Bendahara</option>
             </select>
-
             {isFilterActive && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                style={{
-                  padding: '9px 12px',
-                  borderRadius: '8px',
-                  border: '1px solid #e2e8f0',
-                  background: '#f8fafc',
-                  color: '#475569',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px'
-                }}
-              >
+              <button type="button" className="dash-btn" onClick={handleResetFilters}>
                 <RotateCcw size={13} /> Reset
               </button>
             )}
           </div>
         </div>
 
-        {/* Counter subtitle */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-          <span style={{ fontSize: '12.5px', color: '#64748b' }}>
-            Menampilkan <strong>{filteredLogs.length}</strong> dari <strong>{logs.length}</strong> catatan aktivitas pengurus
-          </span>
-          <span style={{ fontSize: '11.5px', color: '#059669', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <CheckCircle2 size={13} /> UU PDP & Rekam Integritas Terjamin
-          </span>
-        </div>
-
-        {/* Table View */}
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-            <thead>
-              <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
-                <th style={{ padding: '12px 14px', width: '130px' }}>Waktu & ID</th>
-                <th style={{ padding: '12px 14px' }}>Pengurus / Aktor</th>
-                <th style={{ padding: '12px 14px' }}>Modul</th>
-                <th style={{ padding: '12px 14px' }}>Aksi</th>
-                <th style={{ padding: '12px 14px' }}>Deskripsi Aktivitas</th>
-                <th style={{ padding: '12px 14px' }}>Objek Target</th>
-                <th style={{ padding: '12px 14px' }}>IP / Perangkat</th>
-                <th style={{ padding: '12px 14px', textAlign: 'center' }}>Rincian</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredLogs.length === 0 ? (
+        {/* Tabel */}
+        {filteredLogs.length === 0 ? (
+          <div style={{ marginTop: '16px' }}>
+            <EmptyState text="Tidak ada catatan aktivitas yang sesuai dengan filter." />
+          </div>
+        ) : (
+          <div style={{ overflowX: 'auto', marginTop: '16px' }}>
+            <table className="dash-table">
+              <thead>
                 <tr>
-                  <td colSpan={8} style={{ padding: '40px 16px', textAlign: 'center', color: '#94a3b8' }}>
-                    Tidak ada catatan aktivitas audit yang sesuai dengan filter pencarian.
-                  </td>
+                  <th>Waktu & ID</th>
+                  <th>Pengurus</th>
+                  <th>Modul</th>
+                  <th>Aksi</th>
+                  <th>Deskripsi</th>
+                  <th>Target</th>
+                  <th>IP / Perangkat</th>
+                  <th style={{ textAlign: 'center' }}>Rincian</th>
                 </tr>
-              ) : (
-                filteredLogs.map(log => {
+              </thead>
+              <tbody>
+                {filteredLogs.map(log => {
                   const actionStyle = getActionBadge(log.actionType);
-                  const moduleStyle = getModuleBadge(log.module);
-                  const actorStyle = getActorBadge(log.actorRole);
-                  const ModuleIcon = moduleStyle.icon;
-
+                  const ModuleIcon = getModuleBadge(log.module).icon;
                   return (
-                    <tr 
-                      key={log.id} 
-                      style={{ 
-                        borderBottom: '1px solid #f1f5f9',
-                        transition: 'background-color 0.15s ease'
-                      }}
-                      onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
-                      onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                    >
-                      {/* Waktu & ID */}
-                      <td style={{ padding: '12px 14px' }}>
-                        <div style={{ fontWeight: 700, fontFamily: 'monospace', color: '#0f172a', fontSize: '11.5px' }}>
-                          {log.id}
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>
-                          {log.formattedTime}
-                        </div>
-                        <div style={{ fontSize: '10.5px', color: '#3b82f6', fontWeight: 600 }}>
-                          {log.relativeTime}
-                        </div>
+                    <tr key={log.id}>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <div style={{ fontWeight: 700, fontFamily: 'monospace', color: C.ink, fontSize: '11.5px' }}>{log.id}</div>
+                        <div style={{ fontSize: '11px', color: C.muted }}>{log.formattedTime}</div>
+                        <div style={{ fontSize: '10.5px', color: C.primary, fontWeight: 600 }}>{log.relativeTime}</div>
                       </td>
-
-                      {/* Pengurus / Aktor */}
-                      <td style={{ padding: '12px 14px' }}>
-                        <div style={{ fontWeight: 700, color: '#1e293b' }}>
-                          {log.actorName}
-                        </div>
-                        <span style={{
-                          display: 'inline-block',
-                          padding: '2px 8px',
-                          borderRadius: '6px',
-                          fontSize: '10.5px',
-                          fontWeight: 700,
-                          background: actorStyle.bg,
-                          color: actorStyle.text,
-                          marginTop: '3px'
-                        }}>
-                          {log.actorRole}
+                      <td>
+                        <div style={{ fontWeight: 700, color: C.ink }}>{log.actorName}</div>
+                        <div style={{ fontSize: '11px', color: C.muted }}>{log.actorRole}</div>
+                      </td>
+                      <td>
+                        <Pill tone="neutral" icon={ModuleIcon}>{log.module}</Pill>
+                      </td>
+                      <td>
+                        <span style={{ fontFamily: 'monospace' }}>
+                          <Pill tone={ACTION_TONE[log.actionType] || 'neutral'}>{actionStyle.label}</Pill>
                         </span>
                       </td>
-
-                      {/* Modul */}
-                      <td style={{ padding: '12px 14px' }}>
-                        <span style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '5px',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '11.5px',
-                          fontWeight: 600,
-                          background: moduleStyle.bg,
-                          color: moduleStyle.text
-                        }}>
-                          <ModuleIcon size={13} /> {log.module}
-                        </span>
+                      <td style={{ maxWidth: '320px', color: C.inkSoft, lineHeight: 1.4 }}>{log.description}</td>
+                      <td style={{ color: C.ink, fontWeight: 600, fontSize: '12px' }}>{log.target}</td>
+                      <td>
+                        <div style={{ fontSize: '11.5px', fontFamily: 'monospace', color: C.inkSoft }}>{log.ipAddress}</div>
+                        <div style={{ fontSize: '10.5px', color: C.muted }}>{log.device}</div>
                       </td>
-
-                      {/* Aksi */}
-                      <td style={{ padding: '12px 14px' }}>
-                        <span style={{
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          fontSize: '11px',
-                          fontWeight: 800,
-                          background: actionStyle.bg,
-                          color: actionStyle.text,
-                          letterSpacing: '0.3px'
-                        }}>
-                          {actionStyle.label}
-                        </span>
-                      </td>
-
-                      {/* Deskripsi */}
-                      <td style={{ padding: '12px 14px', maxWidth: '320px', color: '#334155' }}>
-                        <div style={{ lineHeight: 1.4 }}>
-                          {log.description}
-                        </div>
-                      </td>
-
-                      {/* Objek Target */}
-                      <td style={{ padding: '12px 14px', color: '#0f172a', fontWeight: 600, fontSize: '12px' }}>
-                        <span style={{
-                          background: '#f1f5f9',
-                          padding: '3px 7px',
-                          borderRadius: '5px',
-                          fontFamily: 'monospace'
-                        }}>
-                          {log.target}
-                        </span>
-                      </td>
-
-                      {/* IP & Perangkat */}
-                      <td style={{ padding: '12px 14px' }}>
-                        <div style={{ fontSize: '11.5px', fontFamily: 'monospace', color: '#475569' }}>
-                          {log.ipAddress}
-                        </div>
-                        <div style={{ fontSize: '10.5px', color: '#94a3b8' }}>
-                          {log.device}
-                        </div>
-                      </td>
-
-                      {/* Rincian Modal Trigger */}
-                      <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                      <td style={{ textAlign: 'center' }}>
                         <button
                           type="button"
+                          className="dash-icon-btn"
                           onClick={() => setSelectedLog(log)}
-                          title="Lihat Detail Log Aktivitas"
-                          style={{
-                            padding: '6px',
-                            borderRadius: '6px',
-                            background: '#e0f2fe',
-                            color: '#0284c7',
-                            border: 'none',
-                            cursor: 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center'
-                          }}
+                          title="Lihat detail log"
+                          aria-label={`Lihat detail log ${log.id}`}
                         >
                           <Eye size={15} />
                         </button>
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       {/* Modal Detail Jejak Audit */}
       {selectedLog && (

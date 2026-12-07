@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { 
   FileText, CheckCircle2, Clock, Printer, Plus, 
   Search, Eye, EyeOff, ShieldCheck, AlertCircle, XCircle, X,
-  QrCode, ExternalLink
+  QrCode, ExternalLink, Lock, Inbox, Files, Archive
 } from 'lucide-react';
 import { maskNik } from '../../utils/privacyUtils';
+import { C, StatTile, SectionHeader, Pill, HeroButton, EmptyState } from '../ui/DashUI';
 
 export default function SuratView({ 
   suratList, 
@@ -89,278 +90,250 @@ export default function SuratView({
     return null;
   }
 
+  const pendingCount = suratList.filter(s => s.status === 'Menunggu Verifikasi').length;
+  const approvedCount = suratList.filter(s => s.status === 'Disetujui').length;
+  const doneCount = suratList.filter(s => s.status === 'Selesai').length;
+  const rejectedCount = suratList.filter(s => s.status === 'Ditolak').length;
+
+  const SUB_TABS = [
+    { key: 'masuk', label: 'Surat Masuk', count: pendingCount },
+    { key: 'buat', label: 'Semua & Cetak PDF' },
+    { key: 'arsip', label: 'Arsip Surat Keluar' }
+  ];
+
+  const PANEL_HEADERS = {
+    masuk: { icon: Inbox, title: 'Permohonan Masuk & Verifikasi', subtitle: 'Permohonan warga yang menunggu persetujuan pengurus.' },
+    buat: { icon: Files, title: 'Semua Permohonan Surat', subtitle: 'Pratinjau dan cetak surat ke PDF secara otomatis.' },
+    arsip: { icon: Archive, title: 'Arsip Surat Keluar', subtitle: 'Surat yang sudah disetujui atau selesai diterbitkan.' }
+  };
+  const panelHeader = PANEL_HEADERS[activeSubMenu] || PANEL_HEADERS.buat;
+
+  const statusPill = (status) => {
+    if (status === 'Menunggu Verifikasi') return <Pill tone="warn" icon={Clock}>Menunggu Verifikasi</Pill>;
+    if (status === 'Disetujui') return <Pill tone="good" icon={CheckCircle2}>Disetujui</Pill>;
+    if (status === 'Ditolak') return <Pill tone="bad" icon={XCircle}>Ditolak</Pill>;
+    return <Pill tone="neutral" icon={CheckCircle2}>{status}</Pill>;
+  };
+
   return (
-    <div className="surat-page">
-      {/* Submenu Tabs & Action Header */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '14px',
-        marginBottom: '20px'
-      }}>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <button 
-            onClick={() => onSelectSubMenu('surat', 'masuk')}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: 700,
-              background: activeSubMenu === 'masuk' ? '#3B7594' : '#e2e8f0',
-              color: activeSubMenu === 'masuk' ? '#ffffff' : '#334155'
-            }}
-          >
-            Permohonan Surat Masuk & Verifikasi ({suratList.filter(s => s.status === 'Menunggu Verifikasi').length})
-          </button>
-          <button 
-            onClick={() => onSelectSubMenu('surat', 'buat')}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: 700,
-              background: activeSubMenu === 'buat' ? '#3B7594' : '#e2e8f0',
-              color: activeSubMenu === 'buat' ? '#ffffff' : '#334155'
-            }}
-          >
-            Pembuatan & Cetak PDF Otomatis
-          </button>
-          <button 
-            onClick={() => onSelectSubMenu('surat', 'arsip')}
-            style={{
-              padding: '8px 18px',
-              borderRadius: '8px',
-              fontSize: '13px',
-              fontWeight: 700,
-              background: activeSubMenu === 'arsip' ? '#3B7594' : '#e2e8f0',
-              color: activeSubMenu === 'arsip' ? '#ffffff' : '#334155'
-            }}
-          >
-            Arsip / Riwayat Surat Keluar
-          </button>
+    <div className="dash">
+      {/* ===== HERO ===== */}
+      <section className="dash-hero">
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700 }}>
+              LAYANAN SURAT · RT 007 / RW 030
+            </span>
+            {pendingCount > 0 && (
+              <span style={{ fontSize: '12px', color: '#fef08a', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <Clock size={13} /> {pendingCount} permohonan menunggu verifikasi
+              </span>
+            )}
+          </div>
+          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 6px' }}>
+            Persuratan Warga
+          </h1>
+          <p style={{ fontSize: '13.5px', color: '#cbd5e1', maxWidth: '560px', lineHeight: 1.5, margin: 0 }}>
+            Verifikasi permohonan, terbitkan surat pengantar ber-QR, dan simpan arsip surat keluar.
+          </p>
         </div>
 
-        {/* Tombol Buat Surat */}
-        {canPengajuanSurat && (
-          <button 
-            onClick={() => setShowAddSuratModal(true)}
-            style={{
-              background: '#3B7594',
-              color: '#ffffff',
-              padding: '10px 18px',
-              borderRadius: '10px',
-              fontSize: '13px',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 12px rgba(59, 117, 148, 0.3)'
-            }}
-          >
-            <Plus size={18} /> Buat Permohonan Surat Baru
-          </button>
-        )}
-      </div>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          {canPengajuanSurat && (
+            <HeroButton primary icon={Plus} onClick={() => setShowAddSuratModal(true)}>Buat Permohonan</HeroButton>
+          )}
+          <HeroButton icon={Inbox} onClick={() => onSelectSubMenu('surat', 'masuk')}>
+            Verifikasi ({pendingCount})
+          </HeroButton>
+        </div>
+      </section>
 
-      {/* Search Bar */}
-      <div style={{
-        background: '#ffffff',
-        borderRadius: '14px',
-        padding: '14px 20px',
-        border: '1px solid #e2e8f0',
-        marginBottom: '22px',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '12px'
-      }}>
-        <Search size={18} color="#94a3b8" />
-        <input 
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Cari berdasarkan nomor surat, jenis surat, atau nama pemohon..."
-          style={{ width: '100%', border: 'none', outline: 'none', fontSize: '13.5px' }}
-        />
-      </div>
+      {/* ===== KPI ===== */}
+      <section className="dash-kpi-grid">
+        <StatTile icon={FileText} label="Total Permohonan" value={suratList.length} unit="surat" onClick={() => onSelectSubMenu('surat', 'buat')}>
+          <span>{approvedCount + doneCount} sudah diterbitkan</span>
+        </StatTile>
+        <StatTile
+          icon={Clock}
+          iconBg={pendingCount > 0 ? C.warnSoft : C.goodSoft}
+          iconColor={pendingCount > 0 ? C.warn : C.good}
+          label="Menunggu Verifikasi"
+          value={pendingCount}
+          unit="surat"
+          onClick={() => onSelectSubMenu('surat', 'masuk')}
+        >
+          {pendingCount > 0
+            ? <Pill tone="warn" icon={AlertCircle}>Perlu tindakan</Pill>
+            : <Pill tone="good" icon={CheckCircle2}>Tidak ada antrean</Pill>}
+        </StatTile>
+        <StatTile
+          icon={CheckCircle2}
+          iconBg={C.goodSoft}
+          iconColor={C.good}
+          label="Disetujui & Selesai"
+          value={approvedCount + doneCount}
+          unit="surat"
+          onClick={() => onSelectSubMenu('surat', 'arsip')}
+        >
+          <span>{approvedCount} disetujui · {doneCount} selesai</span>
+        </StatTile>
+        <StatTile icon={XCircle} iconBg={C.badSoft} iconColor={C.bad} label="Ditolak" value={rejectedCount} unit="surat">
+          <span>Disertai alasan penolakan</span>
+        </StatTile>
+      </section>
 
-      {/* 8 WIDE ROUNDED CARDS (Stacked Vertically, EXACTLY MATCHES Image 5 right!) */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
-        {filteredSurat.map((srt) => (
-          <div 
-            key={srt.id}
-            style={{
-              background: '#373636',
-              borderRadius: '18px',
-              padding: '22px 26px',
-              color: '#f8fafc',
-              boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              transition: 'transform 0.2s, box-shadow 0.2s'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '6px' }}>
-                  <span style={{
-                    padding: '3px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    fontWeight: 700,
-                    background: srt.status === 'Menunggu Verifikasi' 
-                      ? '#f59e0b' 
-                      : srt.status === 'Disetujui' 
-                        ? '#10b981' 
-                        : srt.status === 'Ditolak'
-                          ? '#ef4444'
-                          : '#64748b',
-                    color: '#ffffff'
-                  }}>
-                    {srt.status}
-                  </span>
-                  <span style={{ fontSize: '12px', color: '#94a3b8', fontFamily: 'monospace' }}>
-                    No: {srt.noSurat}
-                  </span>
-                  <span style={{ fontSize: '11.5px', color: '#cbd5e1' }}>
-                    • Diajukan: {srt.tanggalPengajuan}
-                  </span>
-                </div>
-
-                <h3 style={{ fontSize: '17px', fontWeight: 800, color: '#ffffff', margin: '4px 0' }}>
-                  {srt.jenisSurat}
-                </h3>
-
-                <div style={{ fontSize: '13.5px', color: '#e2e8f0', marginTop: '6px', display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
-                  <span>👤 <strong>Pemohon:</strong> {srt.pemohon}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    📄 <strong>NIK:</strong> <span style={{ fontFamily: 'monospace' }}>{isSuratNikMasked ? (srt.nikMasked || maskNik(srt.nik)) : srt.nik}</span>
-                    <button
-                      onClick={() => setIsSuratNikMasked(!isSuratNikMasked)}
-                      style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', padding: '0 2px', display: 'inline-flex', alignItems: 'center' }}
-                      title={isSuratNikMasked ? "Buka sensor NIK (UU PDP)" : "Sensor kembali"}
-                    >
-                      {isSuratNikMasked ? <Eye size={13} /> : <EyeOff size={13} />}
-                    </button>
-                  </span>
-                  <span>🏠 <strong>Alamat:</strong> {srt.alamat}</span>
-                </div>
-
-                <div style={{ fontSize: '12.5px', color: '#cbd5e1', marginTop: '6px', background: 'rgba(255,255,255,0.06)', padding: '8px 12px', borderRadius: '8px' }}>
-                  <strong>Keperluan / Maksud:</strong> {srt.tujuan}
-                </div>
-
-                {srt.status === 'Ditolak' && (
-                  <div style={{
-                    fontSize: '12.5px',
-                    color: '#fca5a5',
-                    marginTop: '8px',
-                    background: 'rgba(239, 68, 68, 0.15)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: '8px'
-                  }}>
-                    <AlertCircle size={16} color="#f87171" style={{ marginTop: '2px', flexShrink: 0 }} />
-                    <div>
-                      <strong style={{ color: '#fca5a5' }}>Alasan Penolakan dari Pengurus:</strong>
-                      <div style={{ marginTop: '2px', color: '#fee2e2' }}>
-                        {srt.catatanPenolakan || 'Permohonan surat belum memenuhi persyaratan administratif RT 007.'}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: '8px', alignSelf: 'center', flexWrap: 'wrap' }}>
-                <button 
-                  onClick={() => onOpenSuratModal(srt)}
-                  style={{
-                    background: '#3B7594',
-                    color: '#ffffff',
-                    padding: '8px 16px',
-                    borderRadius: '8px',
-                    fontSize: '12.5px',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
+      {/* ===== PANEL UTAMA ===== */}
+      <section className="dash-card dash-panel">
+        <SectionHeader
+          icon={panelHeader.icon}
+          title={panelHeader.title}
+          subtitle={panelHeader.subtitle}
+          actions={
+            <div className="dash-seg" role="tablist" aria-label="Sub menu surat">
+              {SUB_TABS.map(t => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeSubMenu === t.key}
+                  className={`dash-seg-btn${activeSubMenu === t.key ? ' active' : ''}`}
+                  onClick={() => onSelectSubMenu('surat', t.key)}
                 >
-                  <Printer size={15} /> Cetak & Pratinjau
+                  {t.label}
+                  {t.count > 0 && <span className="dash-seg-count is-alert">{t.count}</span>}
                 </button>
+              ))}
+            </div>
+          }
+        />
 
-                {(srt.status === 'Disetujui' || srt.status === 'Selesai') && onOpenVerify && (
-                  <button 
-                    onClick={() => onOpenVerify(srt.verifyToken || srt.verify_token || srt.id)}
-                    style={{
-                      background: 'rgba(2, 132, 199, 0.15)',
-                      color: '#0284c7',
-                      border: '1px solid #0284c7',
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <QrCode size={15} /> Verifikasi SHA-256
-                  </button>
-                )}
+        {/* Pencarian */}
+        <div className="dash-toolbar">
+          <div style={{ position: 'relative', flex: '1 1 320px' }}>
+            <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              className="dash-input"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Cari nomor surat, jenis surat, atau nama pemohon..."
+              style={{ paddingLeft: '36px' }}
+            />
+          </div>
+          <span style={{ fontSize: '12.5px', color: C.muted }}>
+            Menampilkan <strong style={{ color: C.ink }}>{filteredSurat.length}</strong> surat
+          </span>
+        </div>
 
-                {canPengajuanSurat && srt.status === 'Menunggu Verifikasi' && (
-                  <>
-                    <button 
-                      onClick={() => onApproveSurat(srt.id)}
-                      style={{
-                        background: '#16a34a',
-                        color: '#ffffff',
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        fontSize: '12.5px',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <CheckCircle2 size={15} /> Setujui
-                    </button>
-
-                    <button 
-                      onClick={() => {
-                        setRejectingSurat(srt);
-                        setRejectReason('');
-                      }}
-                      style={{
-                        background: '#dc2626',
-                        color: '#ffffff',
-                        padding: '8px 16px',
-                        borderRadius: '8px',
-                        fontSize: '12.5px',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <XCircle size={15} /> Tolak
-                    </button>
-                  </>
-                )}
+        {/* Keterangan UU PDP */}
+        <div className={`dash-privacy${isSuratNikMasked ? '' : ' is-open'}`}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            {isSuratNikMasked ? <ShieldCheck size={20} color={C.good} /> : <Lock size={20} color={C.warn} />}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: isSuratNikMasked ? '#166534' : '#92400e' }}>
+                {isSuratNikMasked ? 'NIK pemohon disensor' : 'Sensor NIK dibuka'}
+                <span style={{ fontSize: '10px', fontWeight: 700, marginLeft: '6px', padding: '1px 6px', borderRadius: '4px', background: '#ffffff', border: `1px solid ${C.line}`, color: C.muted }}>
+                  UU PDP
+                </span>
+              </div>
+              <div style={{ fontSize: '11.5px', color: C.inkSoft }}>
+                {isSuratNikMasked
+                  ? 'NIK hanya tampil sebagian di layar untuk melindungi data pribadi warga.'
+                  : 'NIK tampil lengkap untuk verifikasi administratif. Jaga kerahasiaan data.'}
               </div>
             </div>
           </div>
-        ))}
-      </div>
+          <button
+            type="button"
+            className={`dash-btn ${isSuratNikMasked ? '' : 'dash-btn-primary'}`}
+            onClick={() => setIsSuratNikMasked(!isSuratNikMasked)}
+          >
+            {isSuratNikMasked ? <><Eye size={14} /> Buka Sensor</> : <><EyeOff size={14} /> Kunci Kembali</>}
+          </button>
+        </div>
+
+        {/* Daftar surat */}
+        {filteredSurat.length === 0 ? (
+          <EmptyState text={searchTerm ? 'Tidak ada surat yang cocok dengan pencarian.' : 'Belum ada surat di kategori ini.'} />
+        ) : (
+          <div className="dash-list">
+            {filteredSurat.map((srt) => (
+              <div key={srt.id} className="dash-list-item dash-surat-item">
+                <div style={{ flex: '1 1 420px', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
+                    {statusPill(srt.status)}
+                    {srt.urgensi === 'Tinggi' && <Pill tone="bad" icon={AlertCircle}>Urgensi Tinggi</Pill>}
+                    <span style={{ fontSize: '11.5px', color: C.muted, fontFamily: 'monospace' }}>{srt.noSurat}</span>
+                    <span style={{ fontSize: '11.5px', color: C.muted }}>· Diajukan {srt.tanggalPengajuan}</span>
+                  </div>
+
+                  <div style={{ fontSize: '15px', fontWeight: 800, color: C.ink, marginBottom: '4px' }}>
+                    {srt.jenisSurat}
+                  </div>
+
+                  <div style={{ fontSize: '12.5px', color: C.inkSoft, display: 'flex', flexWrap: 'wrap', gap: '4px 14px' }}>
+                    <span><span style={{ color: C.muted }}>Pemohon:</span> <strong>{srt.pemohon}</strong></span>
+                    <span>
+                      <span style={{ color: C.muted }}>NIK:</span>{' '}
+                      <span style={{ fontFamily: 'monospace' }}>{isSuratNikMasked ? (srt.nikMasked || maskNik(srt.nik)) : srt.nik}</span>
+                    </span>
+                    <span><span style={{ color: C.muted }}>Alamat:</span> {srt.alamat}</span>
+                  </div>
+
+                  <div style={{ fontSize: '12.5px', color: C.inkSoft, marginTop: '8px', background: '#f8fafc', border: `1px solid ${C.line}`, padding: '8px 12px', borderRadius: '10px' }}>
+                    <span style={{ color: C.muted, fontWeight: 700 }}>Keperluan:</span> {srt.tujuan}
+                  </div>
+
+                  {srt.status === 'Ditolak' && (
+                    <div style={{ fontSize: '12.5px', marginTop: '8px', background: C.badSoft, border: '1px solid #fecaca', padding: '8px 12px', borderRadius: '10px', display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
+                      <AlertCircle size={15} color={C.bad} style={{ marginTop: '2px', flexShrink: 0 }} />
+                      <div style={{ color: '#7f1d1d' }}>
+                        <strong style={{ color: C.bad }}>Alasan penolakan:</strong>{' '}
+                        {srt.catatanPenolakan || 'Permohonan surat belum memenuhi persyaratan administratif RT 007.'}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                  <button type="button" className="dash-btn dash-btn-primary" onClick={() => onOpenSuratModal(srt)}>
+                    <Printer size={14} /> Cetak & Pratinjau
+                  </button>
+
+                  {(srt.status === 'Disetujui' || srt.status === 'Selesai') && onOpenVerify && (
+                    <button
+                      type="button"
+                      className="dash-btn"
+                      onClick={() => onOpenVerify(srt.verifyToken || srt.verify_token || srt.id)}
+                      title="Buka halaman verifikasi keaslian surat (SHA-256)"
+                    >
+                      <QrCode size={14} /> Verifikasi
+                    </button>
+                  )}
+
+                  {canPengajuanSurat && srt.status === 'Menunggu Verifikasi' && (
+                    <>
+                      <button type="button" className="dash-btn dash-btn-good" onClick={() => onApproveSurat(srt.id)}>
+                        <CheckCircle2 size={14} /> Setujui
+                      </button>
+                      <button
+                        type="button"
+                        className="dash-btn dash-btn-danger"
+                        onClick={() => {
+                          setRejectingSurat(srt);
+                          setRejectReason('');
+                        }}
+                      >
+                        <XCircle size={14} /> Tolak
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Modal Tambah Permohonan Surat */}
       {showAddSuratModal && (

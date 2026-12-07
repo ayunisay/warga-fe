@@ -1,674 +1,375 @@
 import React from 'react';
-import { 
-  Users, Home, Wallet, FileText, TrendingUp, AlertCircle, 
-  ArrowUpRight, ArrowDownRight, CheckCircle2, Clock, Printer,
-  ChevronRight, Building2, ShieldAlert
+import {
+  Users, Home, Wallet, FileText, CheckCircle2, Clock, Printer,
+  ShieldAlert, ArrowDownRight, ArrowUpRight, Megaphone,
+  Calendar, UserPlus, Receipt, PieChart
 } from 'lucide-react';
 import { DEMOGRAFI_DATA } from '../../data/mockData';
 
-export default function DashboardView({ 
-  citizens, 
-  suratList, 
-  transactions, 
-  onNavigate, 
+import { C, rupiah, pct, StatTile, SectionHeader, Pill, BarRow, HeroButton, EmptyState } from '../ui/DashUI';
+
+const todayLabel = new Date().toLocaleDateString('id-ID', {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+});
+
+
+// ---------- Dashboard ----------
+export default function DashboardView({
+  citizens = [],
+  suratList = [],
+  transactions = [],
+  onNavigate,
   onOpenSuratModal,
   onApproveSurat,
-  currentUserRole = 'Ketua RT'
+  currentUserRole = 'Ketua RT',
+  currentUserName
 }) {
+  const isBendahara = currentUserRole === 'Bendahara';
+
   const pendingSurat = suratList.filter(s => s.status === 'Menunggu Verifikasi');
-  const totalKasMasuk = transactions.filter(t => t.kategori === 'Pemasukan').reduce((acc, curr) => acc + curr.nominal, 0);
-  const totalKasKeluar = transactions.filter(t => t.kategori === 'Pengeluaran').reduce((acc, curr) => acc + curr.nominal, 0);
+  const processedSurat = suratList.length - pendingSurat.length;
+  const totalKasMasuk = transactions.filter(t => t.kategori === 'Pemasukan').reduce((acc, t) => acc + t.nominal, 0);
+  const totalKasKeluar = transactions.filter(t => t.kategori === 'Pengeluaran').reduce((acc, t) => acc + t.nominal, 0);
   const saldoKas = 14520000 + totalKasMasuk - totalKasKeluar;
+  const menunggak = citizens.filter(c => c.statusIuran === 'Menunggak');
+
+  const D = DEMOGRAFI_DATA;
+  const wargaTetap = D.totalWarga - D.wargaSementara;
+  const blokList = [
+    { label: 'Blok A · Jl. Melati', value: D.blokA },
+    { label: 'Blok B · Jl. Mawar', value: D.blokB },
+    { label: 'Blok C · Jl. Cempaka', value: D.blokC },
+    { label: 'Blok D · Jl. Anggrek', value: D.blokD }
+  ];
 
   return (
-    <div className="dashboard-content">
-      {/* 4 Yellow Cards (2x2 Grid, exactly matches wireframe Images 1 & 3) */}
-      <div className="yellow-cards-grid-4">
-        {/* Card 1: Data Warga */}
-        <div 
-          className="yellow-card" 
-          onClick={() => onNavigate('warga', 'master')}
-          style={{ cursor: 'pointer' }}
-        >
-          <div className="card-top-row">
-            <span className="card-label">Total Warga Terdaftar</span>
-            <div className="card-icon-pill">
-              <Users size={22} color="#1c1401" />
-            </div>
+    <div className="dash">
+      {/* ===== HERO ===== */}
+      <section className="dash-hero">
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700 }}>
+              {currentUserRole.toUpperCase()} · RT 007 / RW 030
+            </span>
+            <span style={{ fontSize: '12px', color: '#e2e8f0', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Calendar size={13} /> {todayLabel}
+            </span>
           </div>
-          <div>
-            <div className="card-value">{DEMOGRAFI_DATA.totalWarga} <span style={{ fontSize: '18px', fontWeight: 600 }}>Jiwa</span></div>
-            <div className="card-subtext" style={{ display: 'flex', gap: '12px' }}>
-              <span>👨 <strong>{DEMOGRAFI_DATA.pria}</strong> Pria</span>
-              <span>•</span>
-              <span>👩 <strong>{DEMOGRAFI_DATA.wanita}</strong> Wanita</span>
-              <span>•</span>
-              <span style={{ color: '#166534', fontWeight: 700 }}>+3 bulan ini</span>
-            </div>
-          </div>
+          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 6px' }}>
+            Halo, {currentUserName || currentUserRole} 👋
+          </h1>
+          <p style={{ fontSize: '13.5px', color: '#cbd5e1', maxWidth: '560px', lineHeight: 1.5, margin: 0 }}>
+            {isBendahara
+              ? `Ada ${menunggak.length} KK yang masih menunggak iuran. Pantau kas dan konfirmasi pembayaran warga dari sini.`
+              : pendingSurat.length > 0
+                ? `Ada ${pendingSurat.length} permohonan surat yang menunggu verifikasi Anda hari ini.`
+                : 'Semua permohonan surat sudah diproses. Kerja bagus!'}
+          </p>
         </div>
 
-        {/* Card 2: Kepala Keluarga */}
-        <div 
-          className="yellow-card" 
-          onClick={() => onNavigate('warga', 'master')}
-          style={{ cursor: 'pointer' }}
-        >
-          <div className="card-top-row">
-            <span className="card-label">Kepala Keluarga (KK)</span>
-            <div className="card-icon-pill">
-              <Home size={22} color="#1c1401" />
-            </div>
-          </div>
-          <div>
-            <div className="card-value">{DEMOGRAFI_DATA.totalKK} <span style={{ fontSize: '18px', fontWeight: 600 }}>KK</span></div>
-            <div className="card-subtext" style={{ display: 'flex', gap: '12px' }}>
-              <span>🏠 138 KK Warga Tetap</span>
-              <span>•</span>
-              <span>🏢 4 Domisili Kontrak</span>
-            </div>
-          </div>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          {isBendahara ? (
+            <>
+              <HeroButton primary icon={Receipt} onClick={() => onNavigate('keuangan', 'iuran')}>Catatan Iuran</HeroButton>
+              <HeroButton icon={PieChart} onClick={() => onNavigate('keuangan', 'rekap')}>Rekap Kas</HeroButton>
+            </>
+          ) : (
+            <>
+              <HeroButton primary icon={FileText} onClick={() => onNavigate('surat', 'masuk')}>
+                Verifikasi Surat{pendingSurat.length > 0 ? ` (${pendingSurat.length})` : ''}
+              </HeroButton>
+              <HeroButton icon={UserPlus} onClick={() => onNavigate('warga', 'master')}>Data Warga</HeroButton>
+            </>
+          )}
         </div>
+      </section>
 
-        {/* Card 3: Keuangan Kas RT */}
-        <div 
-          className="yellow-card" 
+      {/* ===== KPI ===== */}
+      <section className="dash-kpi-grid">
+        <StatTile
+          icon={Users} iconBg={C.primarySoft} iconColor={C.primary}
+          label="Total Warga" value={D.totalWarga} unit="Jiwa"
+          onClick={() => onNavigate('warga', 'master')}
+        >
+          <span>{D.pria} Pria · {D.wanita} Wanita</span>
+          <Pill tone="good" icon={ArrowUpRight}>+3 bulan ini</Pill>
+        </StatTile>
+
+        <StatTile
+          icon={Home} iconBg={C.primarySoft} iconColor={C.primary}
+          label="Kepala Keluarga" value={D.totalKK} unit="KK"
+          onClick={() => onNavigate('warga', 'master')}
+        >
+          <span>138 KK tetap · 4 domisili kontrak</span>
+        </StatTile>
+
+        <StatTile
+          icon={Wallet} iconBg={C.goodSoft} iconColor={C.good}
+          label="Saldo Kas RT" value={rupiah(saldoKas)}
           onClick={() => onNavigate('keuangan', 'rekap')}
-          style={{ cursor: 'pointer' }}
         >
-          <div className="card-top-row">
-            <span className="card-label">Kas RT & Saldo Berjalan</span>
-            <div className="card-icon-pill">
-              <Wallet size={22} color="#1c1401" />
-            </div>
-          </div>
-          <div>
-            <div className="card-value">Rp {saldoKas.toLocaleString('id-ID')}</div>
-            <div className="card-subtext" style={{ display: 'flex', gap: '10px' }}>
-              <span style={{ color: '#166534', fontWeight: 700 }}>↑ 94% Iuran Lunas</span>
-              <span>•</span>
-              <span>Iuran Warga: Rp 60.000 / KK / Bln</span>
-            </div>
-          </div>
-        </div>
+          <Pill tone="good" icon={CheckCircle2}>94% iuran lunas</Pill>
+          <span>Rp 60.000 / KK / bln</span>
+        </StatTile>
 
-        {/* Card 4: Permohonan Surat (untuk Ketua RT & Sekretaris) ATAU Status Iuran (untuk Bendahara) */}
-        {currentUserRole !== 'Bendahara' ? (
-          <div 
-            className="yellow-card" 
-            onClick={() => onNavigate('surat', 'masuk')}
-            style={{ cursor: 'pointer' }}
-          >
-            <div className="card-top-row">
-              <span className="card-label">Permohonan Surat Aktif</span>
-              <div className="card-icon-pill" style={{ background: pendingSurat.length > 0 ? '#ffedd5' : 'rgba(255,255,255,0.5)' }}>
-                <FileText size={22} color={pendingSurat.length > 0 ? '#c2410c' : '#1c1401'} />
-              </div>
-            </div>
-            <div>
-              <div className="card-value">
-                {suratList.length} <span style={{ fontSize: '18px', fontWeight: 600 }}>Berkas</span>
-              </div>
-              <div className="card-subtext" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <span style={{ 
-                  background: '#ea580c', 
-                  color: '#fff', 
-                  padding: '2px 8px', 
-                  borderRadius: '6px', 
-                  fontWeight: 700, 
-                  fontSize: '11px' 
-                }}>
-                  {pendingSurat.length} Perlu Verifikasi
-                </span>
-                <span>•</span>
-                <span>6 Surat Selesai Diterbitkan</span>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div 
-            className="yellow-card" 
+        {isBendahara ? (
+          <StatTile
+            icon={Receipt} iconBg={menunggak.length ? C.badSoft : C.goodSoft} iconColor={menunggak.length ? C.bad : C.good}
+            label="Status Iuran Warga" value="138 / 142" unit="KK Lunas"
             onClick={() => onNavigate('keuangan', 'iuran')}
-            style={{ cursor: 'pointer' }}
           >
-            <div className="card-top-row">
-              <span className="card-label">Status Iuran Warga</span>
-              <div className="card-icon-pill" style={{ background: '#dcfce7' }}>
-                <CheckCircle2 size={22} color="#15803d" />
-              </div>
-            </div>
-            <div>
-              <div className="card-value">
-                138 / 142 <span style={{ fontSize: '18px', fontWeight: 600 }}>KK Lunas</span>
-              </div>
-              <div className="card-subtext" style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <span style={{ 
-                  background: '#dc2626', 
-                  color: '#fff', 
-                  padding: '2px 8px', 
-                  borderRadius: '6px', 
-                  fontWeight: 700, 
-                  fontSize: '11px' 
-                }}>
-                  4 KK Menunggak
-                </span>
-                <span>•</span>
-                <span style={{ color: '#15803d', fontWeight: 700 }}>97.2% Target Terkumpul</span>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* SECTION 1: YELLOW BIG CARD (Demografi & Distribusi Penduduk) */}
-      <div style={{ marginTop: '12px' }}>
-        <div className="section-pill-header section-pill-yellow">
-          <Users size={16} />
-          <span>Demografi & Distribusi Penduduk RT 007 / RW 030</span>
-        </div>
-
-        <div className="big-section-card big-card-yellow">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
-            <div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#1e1602' }}>
-                Komposisi Penduduk & Blok Hunian
-              </h3>
-              <p style={{ fontSize: '13px', color: '#523f05', marginTop: '2px' }}>
-                Monitoring sebaran kelompok umur dan pemetaan per blok di lingkungan Teluk Pucung
-              </p>
-            </div>
-            <button 
-              onClick={() => onNavigate('warga', 'master')}
-              style={{
-                background: '#2c1e02',
-                color: '#fef08a',
-                padding: '8px 16px',
-                borderRadius: '10px',
-                fontSize: '13px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              Lihat Detail Kependudukan <ChevronRight size={16} />
-            </button>
-          </div>
-
-          {/* Grid Metrics Breakdown */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
-            {/* Kelompok Umur */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.45)', borderRadius: '14px', padding: '16px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: '#654e0b', marginBottom: '8px' }}>
-                Kategori Umur Warga
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600 }}>
-                    <span>Balita & Anak (&lt;17 thn)</span>
-                    <span>{DEMOGRAFI_DATA.balita} ({Math.round(DEMOGRAFI_DATA.balita/DEMOGRAFI_DATA.totalWarga*100)}%)</span>
-                  </div>
-                  <div style={{ height: '7px', background: 'rgba(0,0,0,0.1)', borderRadius: '4px', overflow: 'hidden', marginTop: '3px' }}>
-                    <div style={{ width: `${(DEMOGRAFI_DATA.balita/DEMOGRAFI_DATA.totalWarga)*100}%`, height: '100%', background: '#d97706' }}></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600 }}>
-                    <span>Usia Produktif (18-59 thn)</span>
-                    <span>{DEMOGRAFI_DATA.usiaProduktif} ({Math.round(DEMOGRAFI_DATA.usiaProduktif/DEMOGRAFI_DATA.totalWarga*100)}%)</span>
-                  </div>
-                  <div style={{ height: '7px', background: 'rgba(0,0,0,0.1)', borderRadius: '4px', overflow: 'hidden', marginTop: '3px' }}>
-                    <div style={{ width: `${(DEMOGRAFI_DATA.usiaProduktif/DEMOGRAFI_DATA.totalWarga)*100}%`, height: '100%', background: '#16a34a' }}></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', fontWeight: 600 }}>
-                    <span>Lansia (≥60 thn)</span>
-                    <span>{DEMOGRAFI_DATA.lansia} ({Math.round(DEMOGRAFI_DATA.lansia/DEMOGRAFI_DATA.totalWarga*100)}%)</span>
-                  </div>
-                  <div style={{ height: '7px', background: 'rgba(0,0,0,0.1)', borderRadius: '4px', overflow: 'hidden', marginTop: '3px' }}>
-                    <div style={{ width: `${(DEMOGRAFI_DATA.lansia/DEMOGRAFI_DATA.totalWarga)*100}%`, height: '100%', background: '#b45309' }}></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Sebaran Blok Rumah */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.45)', borderRadius: '14px', padding: '16px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: '#654e0b', marginBottom: '8px' }}>
-                Sebaran Warga per Blok
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px' }}>
-                <div style={{ background: 'rgba(255,255,255,0.6)', padding: '8px 12px', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '11px', color: '#654e0b', fontWeight: 600 }}>Blok A (Jl. Melati)</div>
-                  <div style={{ fontSize: '18px', fontWeight: 800 }}>{DEMOGRAFI_DATA.blokA} <span style={{ fontSize: '11px' }}>Jiwa</span></div>
-                </div>
-                <div style={{ background: 'rgba(255,255,255,0.6)', padding: '8px 12px', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '11px', color: '#654e0b', fontWeight: 600 }}>Blok B (Jl. Mawar)</div>
-                  <div style={{ fontSize: '18px', fontWeight: 800 }}>{DEMOGRAFI_DATA.blokB} <span style={{ fontSize: '11px' }}>Jiwa</span></div>
-                </div>
-                <div style={{ background: 'rgba(255,255,255,0.6)', padding: '8px 12px', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '11px', color: '#654e0b', fontWeight: 600 }}>Blok C (Jl. Cempaka)</div>
-                  <div style={{ fontSize: '18px', fontWeight: 800 }}>{DEMOGRAFI_DATA.blokC} <span style={{ fontSize: '11px' }}>Jiwa</span></div>
-                </div>
-                <div style={{ background: 'rgba(255,255,255,0.6)', padding: '8px 12px', borderRadius: '10px' }}>
-                  <div style={{ fontSize: '11px', color: '#654e0b', fontWeight: 600 }}>Blok D (Jl. Anggrek)</div>
-                  <div style={{ fontSize: '18px', fontWeight: 800 }}>{DEMOGRAFI_DATA.blokD} <span style={{ fontSize: '11px' }}>Jiwa</span></div>
-                </div>
-              </div>
-            </div>
-
-            {/* Status Tinggal */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.45)', borderRadius: '14px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', color: '#654e0b', marginBottom: '8px' }}>
-                  Status Domisili
-                </div>
-                <div style={{ fontSize: '14px', fontWeight: 700, color: '#1c1401' }}>
-                  Warga Tetap: 448 Jiwa (92%)
-                </div>
-                <div style={{ fontSize: '13px', color: '#523f05', marginTop: '4px' }}>
-                  Kontrak / Sementara: {DEMOGRAFI_DATA.wargaSementara} Jiwa (8%)
-                </div>
-              </div>
-              <div style={{ fontSize: '11.5px', background: 'rgba(255,255,255,0.6)', padding: '8px 10px', borderRadius: '8px', marginTop: '8px', color: '#453202' }}>
-                💡 Data kependudukan terintegrasi dengan Kelurahan Teluk Pucung.
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* SECTION 2: DARK GRAY BIG CARD (Keuangan & Arus Kas RT) */}
-      <div style={{ marginTop: '12px' }}>
-        <div className="section-pill-header section-pill-dark">
-          <Wallet size={16} />
-          <span>Rekapitulasi Kas & Iuran Warga (Periode Maret 2026)</span>
-        </div>
-
-        <div className="big-section-card big-card-dark">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
-            <div>
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#ffffff' }}>
-                Arus Kas Masuk, Pengeluaran & Transaksi Terkini
-              </h3>
-              <p style={{ fontSize: '13px', color: '#cbd5e1', marginTop: '2px' }}>
-                Transparansi pengelolaan kas RT 007 untuk operasional satpam, sampah & fasilitas umum
-              </p>
-            </div>
-            <button 
-              onClick={() => onNavigate('keuangan', 'rekap')}
-              style={{
-                background: '#ffffff',
-                color: '#1e293b',
-                padding: '8px 16px',
-                borderRadius: '10px',
-                fontSize: '13px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px'
-              }}
-            >
-              Buka Rekap Keuangan <ChevronRight size={16} />
-            </button>
-          </div>
-
-          {/* Quick Metrics Bar */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '22px' }}>
-            <div style={{ background: '#272626', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#4ade80', fontSize: '13px', fontWeight: 600 }}>
-                <ArrowDownRight size={16} /> Total Pemasukan Bulan Ini
-              </div>
-              <div style={{ fontSize: '24px', fontWeight: 800, color: '#ffffff', margin: '6px 0 2px' }}>
-                Rp {totalKasMasuk.toLocaleString('id-ID')}
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>Iuran warga & infaq sukarela</div>
-            </div>
-
-            <div style={{ background: '#272626', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f87171', fontSize: '13px', fontWeight: 600 }}>
-                <ArrowUpRight size={16} /> Total Pengeluaran Operasional
-              </div>
-              <div style={{ fontSize: '24px', fontWeight: 800, color: '#ffffff', margin: '6px 0 2px' }}>
-                Rp {totalKasKeluar.toLocaleString('id-ID')}
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>Gaji satpam, sampah, & lampu jalan</div>
-            </div>
-
-            <div style={{ background: '#272626', padding: '16px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.1)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#38bdf8', fontSize: '13px', fontWeight: 600 }}>
-                <Wallet size={16} /> Total Saldo Kas Tersedia
-              </div>
-              <div style={{ fontSize: '24px', fontWeight: 800, color: '#ffffff', margin: '6px 0 2px' }}>
-                Rp {saldoKas.toLocaleString('id-ID')}
-              </div>
-              <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>Disimpan di rekening Kas RT 007</div>
-            </div>
-          </div>
-
-          {/* Table Transaksi Terkini */}
-          <div style={{ background: '#2b2a2a', borderRadius: '14px', padding: '16px', overflowX: 'auto' }}>
-            <div style={{ fontSize: '13px', fontWeight: 700, color: '#e2e8f0', marginBottom: '12px', textTransform: 'uppercase' }}>
-              4 Mutasi Kas Terakhir
-            </div>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', color: '#f1f5f9' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', textAlign: 'left', color: '#94a3b8' }}>
-                  <th style={{ padding: '8px 10px' }}>Tanggal</th>
-                  <th style={{ padding: '8px 10px' }}>Kategori</th>
-                  <th style={{ padding: '8px 10px' }}>Keterangan & Sumber</th>
-                  <th style={{ padding: '8px 10px' }}>Nominal</th>
-                  <th style={{ padding: '8px 10px' }}>Petugas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {transactions.slice(0, 4).map((trx) => (
-                  <tr key={trx.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                    <td style={{ padding: '10px', whiteSpace: 'nowrap' }}>{trx.tanggal}</td>
-                    <td style={{ padding: '10px' }}>
-                      <span style={{
-                        padding: '3px 8px',
-                        borderRadius: '6px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        background: trx.kategori === 'Pemasukan' ? 'rgba(34, 197, 94, 0.2)' : 'rgba(239, 68, 68, 0.2)',
-                        color: trx.kategori === 'Pemasukan' ? '#4ade80' : '#f87171'
-                      }}>
-                        {trx.kategori}
-                      </span>
-                    </td>
-                    <td style={{ padding: '10px' }}>
-                      <div style={{ fontWeight: 600 }}>{trx.sumber}</div>
-                      <div style={{ fontSize: '11.5px', color: '#94a3b8' }}>{trx.keterangan}</div>
-                    </td>
-                    <td style={{ padding: '10px', fontWeight: 700, color: trx.kategori === 'Pemasukan' ? '#4ade80' : '#fca5a5' }}>
-                      {trx.kategori === 'Pemasukan' ? '+' : '-'} Rp {trx.nominal.toLocaleString('id-ID')}
-                    </td>
-                    <td style={{ padding: '10px', color: '#cbd5e1', fontSize: '12px' }}>{trx.petugas}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* SECTION 3: RED BIG CARD (Surat Masuk untuk Ketua RT & Sekretaris, ATAU Tagihan Iuran untuk Bendahara) */}
-      <div style={{ marginTop: '12px' }}>
-        {currentUserRole !== 'Bendahara' ? (
-          <>
-            <div className="section-pill-header section-pill-red">
-              <ShieldAlert size={16} />
-              <span>Perlu Tindakan & Permohonan Surat Masuk Terkini</span>
-            </div>
-
-            <div className="big-section-card big-card-red">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '18px' }}>
-                <div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#ffffff' }}>
-                    Verifikasi Surat & Pengumuman Penting RT
-                  </h3>
-                  <p style={{ fontSize: '13px', color: '#fee2e2', marginTop: '2px' }}>
-                    Ada {pendingSurat.length} surat pengantar warga yang menunggu tanda tangan dan persetujuan Ketua RT
-                  </p>
-                </div>
-                <button 
-                  onClick={() => onNavigate('surat', 'masuk')}
-                  style={{
-                    background: '#ffffff',
-                    color: '#dc2626',
-                    padding: '8px 16px',
-                    borderRadius: '10px',
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  Lihat Semua Permohonan ({suratList.length}) <ChevronRight size={16} />
-                </button>
-              </div>
-
-              {/* Cards of Urgent Letters */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                {suratList.slice(0, 2).map((srt) => (
-                  <div 
-                    key={srt.id} 
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.15)',
-                      backdropFilter: 'blur(6px)',
-                      borderRadius: '14px',
-                      padding: '16px 18px',
-                      border: '1px solid rgba(255, 255, 255, 0.25)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                        <span style={{ 
-                          fontSize: '11px', 
-                          fontWeight: 700, 
-                          background: srt.status === 'Menunggu Verifikasi' ? '#fef08a' : '#bbf7d0',
-                          color: srt.status === 'Menunggu Verifikasi' ? '#854d0e' : '#166534',
-                          padding: '3px 8px', 
-                          borderRadius: '6px' 
-                        }}>
-                          {srt.status}
-                        </span>
-                        <span style={{ fontSize: '11px', color: '#fee2e2' }}>{srt.tanggalPengajuan}</span>
-                      </div>
-
-                      <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#ffffff', marginBottom: '4px' }}>
-                        {srt.jenisSurat}
-                      </h4>
-                      <div style={{ fontSize: '13px', color: '#fef2f2', fontWeight: 600 }}>
-                        👤 {srt.pemohon} ({srt.alamat})
-                      </div>
-                      <p style={{ fontSize: '12px', color: '#fecaca', marginTop: '6px', lineHeight: 1.4 }}>
-                        Keperluan: {srt.tujuan}
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
-                      <button 
-                        onClick={() => onOpenSuratModal(srt)}
-                        style={{
-                          flex: 1,
-                          background: '#ffffff',
-                          color: '#b91c1c',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          fontSize: '12.5px',
-                          fontWeight: 700,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '6px'
-                        }}
-                      >
-                        <Printer size={15} /> Pratinjau Surat
-                      </button>
-                      {srt.status === 'Menunggu Verifikasi' && (
-                        <button 
-                          onClick={() => onApproveSurat(srt.id)}
-                          style={{
-                            background: '#15803d',
-                            color: '#ffffff',
-                            padding: '8px 12px',
-                            borderRadius: '8px',
-                            fontSize: '12.5px',
-                            fontWeight: 700,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '6px'
-                          }}
-                          title="Setujui dan beri stempel RT"
-                        >
-                          <CheckCircle2 size={15} /> Setujui
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-                {/* Announcement / Alert Note */}
-                <div style={{
-                  background: 'rgba(0, 0, 0, 0.2)',
-                  borderRadius: '14px',
-                  padding: '16px 18px',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between'
-                }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#fef08a', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
-                      📢 Agenda Kerja Bakti & Posyandu
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: '#fef2f2', lineHeight: 1.5 }}>
-                      Kerja bakti pembersihan saluran air drainase menghadapi musim hujan akan dilaksanakan pada hari Minggu pagi, 29 Maret 2026 di Lapangan RT 007.
-                    </p>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#fecaca', marginTop: '10px' }}>
-                    Koordinator: Sie Keamanan & Lingkungan Hidup
-                  </div>
-                </div>
-              </div>
-            </div>
-          </>
+            <Pill tone="bad" icon={ShieldAlert}>4 KK menunggak</Pill>
+            <span>97,2% target</span>
+          </StatTile>
         ) : (
-          <>
-            <div className="section-pill-header section-pill-red">
-              <ShieldAlert size={16} />
-              <span>Perlu Tindakan & Penagihan Iuran Warga</span>
-            </div>
+          <StatTile
+            icon={FileText} iconBg={pendingSurat.length ? C.warnSoft : C.goodSoft} iconColor={pendingSurat.length ? C.warn : C.good}
+            label="Permohonan Surat" value={suratList.length} unit="Berkas"
+            onClick={() => onNavigate('surat', 'masuk')}
+          >
+            {pendingSurat.length > 0
+              ? <Pill tone="warn" icon={Clock}>{pendingSurat.length} perlu verifikasi</Pill>
+              : <Pill tone="good" icon={CheckCircle2}>Semua diproses</Pill>}
+            <span>{processedSurat} sudah diproses</span>
+          </StatTile>
+        )}
+      </section>
 
-            <div className="big-section-card big-card-red">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '18px' }}>
-                <div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#ffffff' }}>
-                    Monitoring Iuran & Tunggakan Kas RT
-                  </h3>
-                  <p style={{ fontSize: '13px', color: '#fee2e2', marginTop: '2px' }}>
-                    Terdapat Kepala Keluarga yang belum menyelesaikan iuran kebersihan & keamanan bulan berjalan
-                  </p>
-                </div>
-                <button 
-                  onClick={() => onNavigate('keuangan', 'iuran')}
-                  style={{
-                    background: '#ffffff',
-                    color: '#dc2626',
-                    padding: '8px 16px',
-                    borderRadius: '10px',
-                    fontSize: '13px',
-                    fontWeight: 700,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '6px'
-                  }}
-                >
-                  Buka Catatan Iuran <ChevronRight size={16} />
-                </button>
-              </div>
-
-              {/* Cards of Unpaid KK for Bendahara */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
-                {citizens.filter(c => c.statusIuran === 'Menunggak').slice(0, 2).map((warga) => (
-                  <div 
-                    key={warga.id} 
-                    style={{
-                      background: 'rgba(255, 255, 255, 0.15)',
-                      backdropFilter: 'blur(6px)',
-                      borderRadius: '14px',
-                      padding: '16px 18px',
-                      border: '1px solid rgba(255, 255, 255, 0.25)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      justifyContent: 'space-between'
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                        <span style={{ 
-                          fontSize: '11px', 
-                          fontWeight: 700, 
-                          background: '#fef08a', 
-                          color: '#854d0e',
-                          padding: '3px 8px', 
-                          borderRadius: '6px' 
-                        }}>
-                          Menunggak Iuran
-                        </span>
-                        <span style={{ fontSize: '12px', color: '#fee2e2', fontWeight: 700 }}>Rp 60.000 / bln</span>
+      {/* ===== PERLU TINDAKAN + AGENDA ===== */}
+      <section className="dash-grid-2-1">
+        <div className="dash-card dash-panel">
+          {isBendahara ? (
+            <>
+              <SectionHeader
+                icon={ShieldAlert}
+                title="Perlu Tindakan · Tunggakan Iuran"
+                subtitle="KK yang belum menyelesaikan iuran kebersihan & keamanan bulan berjalan"
+                actionLabel="Buka Catatan Iuran"
+                onAction={() => onNavigate('keuangan', 'iuran')}
+              />
+              {menunggak.length === 0 ? (
+                <EmptyState text="Tidak ada tunggakan iuran. Semua KK sudah lunas 🎉" />
+              ) : (
+                <div className="dash-list">
+                  {menunggak.slice(0, 4).map((w) => (
+                    <div key={w.id} className="dash-list-item">
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '3px' }}>
+                          <span style={{ fontSize: '14px', fontWeight: 800, color: C.ink }}>{w.nama}</span>
+                          <Pill tone="bad" icon={Clock}>Menunggak</Pill>
+                        </div>
+                        <div style={{ fontSize: '12px', color: C.muted }}>
+                          {w.alamat} · Periode Maret 2026 · Rp 60.000
+                        </div>
                       </div>
-
-                      <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#ffffff', marginBottom: '4px' }}>
-                        {warga.nama}
-                      </h4>
-                      <div style={{ fontSize: '13px', color: '#fef2f2', fontWeight: 600 }}>
-                        🏠 {warga.alamat}
-                      </div>
-                      <p style={{ fontSize: '12px', color: '#fecaca', marginTop: '6px' }}>
-                        No. KK: {warga.noKk} • Periode: Maret 2026
-                      </p>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '8px', marginTop: '16px' }}>
-                      <button 
-                        onClick={() => onNavigate('keuangan', 'iuran')}
-                        style={{
-                          flex: 1,
-                          background: '#ffffff',
-                          color: '#b91c1c',
-                          padding: '8px 12px',
-                          borderRadius: '8px',
-                          fontSize: '12.5px',
-                          fontWeight: 700,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '6px'
-                        }}
-                      >
-                        Konfirmasi Pembayaran Iuran
+                      <button type="button" className="dash-btn dash-btn-primary" onClick={() => onNavigate('keuangan', 'iuran')}>
+                        Konfirmasi
                       </button>
                     </div>
-                  </div>
-                ))}
-
-                {/* Announcement / Alert Note for Bendahara */}
-                <div style={{
-                  background: 'rgba(0, 0, 0, 0.2)',
-                  borderRadius: '14px',
-                  padding: '16px 18px',
-                  border: '1px solid rgba(255, 255, 255, 0.15)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between'
-                }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#fef08a', fontSize: '13px', fontWeight: 700, marginBottom: '6px' }}>
-                      📢 Target Rekap Kas RT
-                    </div>
-                    <p style={{ fontSize: '12.5px', color: '#fef2f2', lineHeight: 1.5 }}>
-                      Rekapitulasi penerimaan iuran bulanan warga ditutup tiap akhir bulan untuk pelaporan ke pengurus RW 030 Teluk Pucung.
-                    </p>
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#fecaca', marginTop: '10px' }}>
-                    Wewenang: Bendahara RT 007
-                  </div>
+                  ))}
                 </div>
-              </div>
+              )}
+            </>
+          ) : (
+            <>
+              <SectionHeader
+                icon={ShieldAlert}
+                title="Perlu Tindakan · Permohonan Surat"
+                subtitle={`${pendingSurat.length} surat pengantar menunggu tanda tangan & persetujuan`}
+                actionLabel={`Lihat Semua (${suratList.length})`}
+                onAction={() => onNavigate('surat', 'masuk')}
+              />
+              {suratList.length === 0 ? (
+                <EmptyState text="Belum ada permohonan surat masuk." />
+              ) : (
+                <div className="dash-list">
+                  {[...pendingSurat, ...suratList.filter(s => s.status !== 'Menunggu Verifikasi')].slice(0, 4).map((srt) => {
+                    const isPending = srt.status === 'Menunggu Verifikasi';
+                    return (
+                      <div key={srt.id} className="dash-list-item">
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '3px' }}>
+                            <span style={{ fontSize: '14px', fontWeight: 800, color: C.ink }}>{srt.jenisSurat}</span>
+                            <Pill tone={isPending ? 'warn' : 'good'} icon={isPending ? Clock : CheckCircle2}>{srt.status}</Pill>
+                          </div>
+                          <div style={{ fontSize: '12px', color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {srt.pemohon} · {srt.alamat} · {srt.tanggalPengajuan}
+                          </div>
+                          {srt.tujuan && (
+                            <div style={{ fontSize: '12px', color: C.inkSoft, marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              Keperluan: {srt.tujuan}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                          <button type="button" className="dash-btn" onClick={() => onOpenSuratModal(srt)} title="Pratinjau surat">
+                            <Printer size={14} /> Pratinjau
+                          </button>
+                          {isPending && (
+                            <button type="button" className="dash-btn dash-btn-good" onClick={() => onApproveSurat(srt.id)} title="Setujui dan beri stempel RT">
+                              <CheckCircle2 size={14} /> Setujui
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Agenda / Pengumuman */}
+        <div className="dash-card dash-panel" style={{ display: 'flex', flexDirection: 'column' }}>
+          <SectionHeader
+            icon={Megaphone}
+            title={isBendahara ? 'Catatan Bendahara' : 'Agenda Terdekat'}
+            actionLabel="Papan Info"
+            onAction={() => onNavigate('informasi')}
+          />
+          <div style={{ background: C.warnSoft, borderRadius: '12px', padding: '14px 16px', flex: 1 }}>
+            <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#78350f', marginBottom: '6px' }}>
+              {isBendahara ? 'Target Rekap Kas RT' : 'Kerja Bakti & Posyandu'}
             </div>
-          </>
-        )}
+            <p style={{ fontSize: '12.5px', color: '#78350f', lineHeight: 1.55, margin: 0 }}>
+              {isBendahara
+                ? 'Rekapitulasi penerimaan iuran bulanan ditutup tiap akhir bulan untuk pelaporan ke pengurus RW 030 Teluk Pucung.'
+                : 'Pembersihan saluran drainase menghadapi musim hujan, Minggu pagi 29 Maret 2026 di Lapangan RT 007.'}
+            </p>
+            <div style={{ fontSize: '11.5px', color: C.warn, fontWeight: 700, marginTop: '10px' }}>
+              {isBendahara ? 'Wewenang: Bendahara RT 007' : 'Koordinator: Sie Keamanan & Lingkungan Hidup'}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===== KEUANGAN ===== */}
+      <section className="dash-card dash-panel">
+        <SectionHeader
+          icon={Wallet}
+          title="Rekapitulasi Kas · Maret 2026"
+          subtitle="Transparansi kas RT 007 untuk operasional satpam, sampah & fasilitas umum"
+          actionLabel="Buka Rekap Keuangan"
+          onAction={() => onNavigate('keuangan', 'rekap')}
+        />
+
+        <div className="dash-metric-grid">
+          <Metric icon={ArrowDownRight} tone="good" label="Pemasukan bulan ini" value={rupiah(totalKasMasuk)} note="Iuran warga & infaq sukarela" />
+          <Metric icon={ArrowUpRight} tone="bad" label="Pengeluaran operasional" value={rupiah(totalKasKeluar)} note="Gaji satpam, sampah & lampu jalan" />
+          <Metric icon={Wallet} tone="neutral" label="Saldo kas tersedia" value={rupiah(saldoKas)} note="Rekening Kas RT 007" />
+        </div>
+
+        <div style={{ fontSize: '12px', fontWeight: 800, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.4px', margin: '20px 0 8px' }}>
+          Mutasi kas terakhir
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table className="dash-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Keterangan</th>
+                <th>Kategori</th>
+                <th style={{ textAlign: 'right' }}>Nominal</th>
+                <th>Petugas</th>
+              </tr>
+            </thead>
+            <tbody>
+              {transactions.slice(0, 5).map((trx) => {
+                const masuk = trx.kategori === 'Pemasukan';
+                return (
+                  <tr key={trx.id}>
+                    <td style={{ whiteSpace: 'nowrap', color: C.muted }}>{trx.tanggal}</td>
+                    <td>
+                      <div style={{ fontWeight: 700, color: C.ink }}>{trx.sumber}</div>
+                      <div style={{ fontSize: '11.5px', color: C.muted }}>{trx.keterangan}</div>
+                    </td>
+                    <td>
+                      <Pill tone={masuk ? 'good' : 'bad'} icon={masuk ? ArrowDownRight : ArrowUpRight}>{trx.kategori}</Pill>
+                    </td>
+                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap', fontWeight: 800, color: C.ink }}>
+                      {masuk ? '+' : '−'} {rupiah(trx.nominal)}
+                    </td>
+                    <td style={{ color: C.muted, fontSize: '12px' }}>{trx.petugas}</td>
+                  </tr>
+                );
+              })}
+              {transactions.length === 0 && (
+                <tr><td colSpan={5} style={{ textAlign: 'center', color: C.muted, padding: '18px' }}>Belum ada mutasi kas.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* ===== DEMOGRAFI ===== */}
+      <section className="dash-card dash-panel">
+        <SectionHeader
+          icon={Users}
+          title="Demografi & Sebaran Penduduk"
+          subtitle="Komposisi kelompok umur, sebaran per blok, dan status domisili warga"
+          actionLabel="Detail Kependudukan"
+          onAction={() => onNavigate('warga', 'master')}
+        />
+
+        <div className="dash-demo-grid">
+          <div>
+            <div className="dash-subtitle">Kelompok umur</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <BarRow label="Anak (<17 thn)" value={D.balita} total={D.totalWarga} />
+              <BarRow label="Usia produktif (18–59)" value={D.usiaProduktif} total={D.totalWarga} />
+              <BarRow label="Lansia (≥60 thn)" value={D.lansia} total={D.totalWarga} />
+            </div>
+          </div>
+
+          <div>
+            <div className="dash-subtitle">Sebaran per blok</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {blokList.map(b => <BarRow key={b.label} label={b.label} value={b.value} total={D.totalWarga} />)}
+            </div>
+          </div>
+
+          <div>
+            <div className="dash-subtitle">Status domisili</div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <MiniStat label="Warga tetap" value={wargaTetap} note={`${pct(wargaTetap, D.totalWarga)}% dari total`} />
+              <MiniStat label="Kontrak / sementara" value={D.wargaSementara} note={`${pct(D.wargaSementara, D.totalWarga)}% dari total`} />
+            </div>
+            <div style={{ fontSize: '12px', color: C.inkSoft, background: C.primarySoft, padding: '10px 12px', borderRadius: '10px', marginTop: '12px', lineHeight: 1.5 }}>
+              💡 Data kependudukan terintegrasi dengan Kelurahan Teluk Pucung.
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Metric({ icon: Icon, tone, label, value, note }) {
+  const color = { good: C.good, bad: C.bad, neutral: C.primary }[tone];
+  const bg = { good: C.goodSoft, bad: C.badSoft, neutral: C.primarySoft }[tone];
+  return (
+    <div style={{ border: `1px solid ${C.line}`, borderRadius: '12px', padding: '14px 16px', background: '#ffffff' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', fontWeight: 700, color: C.muted }}>
+        <span style={{ width: '24px', height: '24px', borderRadius: '7px', background: bg, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Icon size={14} />
+        </span>
+        {label}
       </div>
+      <div style={{ fontSize: '21px', fontWeight: 800, color: C.ink, margin: '8px 0 2px' }}>{value}</div>
+      <div style={{ fontSize: '11.5px', color: C.muted }}>{note}</div>
+    </div>
+  );
+}
+
+function MiniStat({ label, value, note }) {
+  return (
+    <div style={{ border: `1px solid ${C.line}`, borderRadius: '12px', padding: '12px 14px' }}>
+      <div style={{ fontSize: '11.5px', color: C.muted, fontWeight: 700 }}>{label}</div>
+      <div style={{ fontSize: '22px', fontWeight: 800, color: C.ink, margin: '2px 0' }}>
+        {value} <span style={{ fontSize: '12px', color: C.muted, fontWeight: 700 }}>Jiwa</span>
+      </div>
+      <div style={{ fontSize: '11px', color: C.muted }}>{note}</div>
     </div>
   );
 }

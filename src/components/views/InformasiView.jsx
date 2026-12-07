@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { 
   Bell, Plus, Search, Edit2, Trash2, Eye, EyeOff, Calendar, 
   MapPin, Clock, CheckCircle2, AlertCircle, Info, Sparkles,
-  ArrowRight, ShieldCheck, Tag, Filter
+  ArrowRight, ShieldCheck, Tag, Filter, RotateCcw
 } from 'lucide-react';
+import { C, StatTile, SectionHeader, Pill, HeroButton, EmptyState } from '../ui/DashUI';
 
 export default function InformasiView({
   announcements = [],
@@ -111,432 +112,217 @@ export default function InformasiView({
   // Active items for preview (sorted as seen by residents)
   const activeAnnouncements = announcements.filter(a => a.status === 'Aktif');
 
+  const draftCount = announcements.length - activeAnnouncements.length;
+  const usedKategori = new Set(announcements.map(a => a.kategori)).size;
+  const isFilterActive = searchQuery !== '' || filterKategori !== 'Semua' || filterStatus !== 'Semua';
+
   return (
-    <div style={{ width: '100%' }}>
-      {/* Header Halaman */}
-      <div style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '16px',
-        marginBottom: '24px'
-      }}>
+    <div className="dash">
+      {/* ===== HERO ===== */}
+      <section className="dash-hero">
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <div style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '12px',
-              background: '#fee2e2',
-              color: '#dc2626',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}>
-              <Bell size={22} />
-            </div>
-            <div>
-              <h2 style={{ fontSize: '22px', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-                Pengaturan Papan Informasi & Agenda RT 007
-              </h2>
-              <p style={{ fontSize: '13px', color: '#64748b', margin: '2px 0 0' }}>
-                Kelola pengumuman, agenda kerja bakti, posyandu, dan informasi yang langsung tampil di Portal Warga.
-              </p>
-            </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700 }}>
+              PAPAN INFORMASI · RT 007 / RW 030
+            </span>
+            <span style={{ fontSize: '12px', color: '#bbf7d0', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <Eye size={13} /> {activeAnnouncements.length} sedang tayang di Portal Warga
+            </span>
           </div>
+          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 6px' }}>
+            Informasi & Agenda RT
+          </h1>
+          <p style={{ fontSize: '13.5px', color: '#cbd5e1', maxWidth: '560px', lineHeight: 1.5, margin: 0 }}>
+            Kelola pengumuman, kerja bakti, posyandu, dan agenda yang langsung tampil di beranda warga.
+          </p>
         </div>
 
-        <button
-          onClick={handleOpenAdd}
-          style={{
-            background: '#3B7594',
-            color: '#ffffff',
-            padding: '10px 20px',
-            borderRadius: '10px',
-            fontSize: '13.5px',
-            fontWeight: 800,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            boxShadow: '0 4px 14px rgba(59, 117, 148, 0.25)',
-            cursor: 'pointer',
-            border: 'none'
-          }}
-        >
-          <Plus size={18} /> Buat Pengumuman Baru
-        </button>
-      </div>
-
-      {/* Quick Summary Stats */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-        gap: '16px',
-        marginBottom: '24px'
-      }}>
-        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: '14px', border: '1px solid #e2e8f0', boxShadow: '0 2px 6px rgba(0,0,0,0.02)' }}>
-          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Total Informasi & Agenda</span>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#0f172a', marginTop: '4px' }}>
-            {announcements.length} <span style={{ fontSize: '13px', fontWeight: 600, color: '#64748b' }}>Postingan</span>
-          </div>
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <HeroButton primary icon={Plus} onClick={handleOpenAdd}>Buat Pengumuman</HeroButton>
         </div>
+      </section>
 
-        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: '14px', border: '1px solid #bbf7d0', boxShadow: '0 2px 6px rgba(0,0,0,0.02)' }}>
-          <span style={{ fontSize: '12px', color: '#15803d', fontWeight: 700 }}>✓ Tampil di Portal Warga (Aktif)</span>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#16a34a', marginTop: '4px' }}>
-            {activeAnnouncements.length} <span style={{ fontSize: '13px', fontWeight: 600, color: '#16a34a' }}>Pengumuman</span>
-          </div>
-        </div>
+      {/* ===== KPI ===== */}
+      <section className="dash-kpi-grid">
+        <StatTile icon={Bell} label="Total Informasi" value={announcements.length} unit="postingan" onClick={() => { setFilterStatus('Semua'); setFilterKategori('Semua'); setSearchQuery(''); }}>
+          <span>Pengumuman & agenda</span>
+        </StatTile>
+        <StatTile icon={Eye} iconBg={C.goodSoft} iconColor={C.good} label="Tayang di Portal" value={activeAnnouncements.length} unit="aktif" onClick={() => setFilterStatus('Aktif')}>
+          <Pill tone="good" icon={CheckCircle2}>Terlihat warga</Pill>
+        </StatTile>
+        <StatTile icon={EyeOff} iconBg={C.track} iconColor={C.muted} label="Draft / Disembunyikan" value={draftCount} unit="item" onClick={() => setFilterStatus('Draft')}>
+          <span>Belum terlihat oleh warga</span>
+        </StatTile>
+        <StatTile icon={Tag} label="Kategori Terpakai" value={usedKategori} unit={`/ ${kategoriList.length - 1}`}>
+          <span>Kegiatan, kesehatan, keamanan, dll.</span>
+        </StatTile>
+      </section>
 
-        <div style={{ background: '#ffffff', padding: '16px 20px', borderRadius: '14px', border: '1px solid #e2e8f0', boxShadow: '0 2px 6px rgba(0,0,0,0.02)' }}>
-          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 600 }}>Draft / Disembunyikan</span>
-          <div style={{ fontSize: '24px', fontWeight: 900, color: '#64748b', marginTop: '4px' }}>
-            {announcements.length - activeAnnouncements.length} <span style={{ fontSize: '13px', fontWeight: 600, color: '#94a3b8' }}>Item</span>
-          </div>
-        </div>
-      </div>
+      {/* ===== KELOLA + PRATINJAU ===== */}
+      <section className="dash-grid-2-1" style={{ alignItems: 'start' }}>
+        {/* Kiri: daftar pengumuman */}
+        <div className="dash-card dash-panel">
+          <SectionHeader
+            icon={Bell}
+            title="Daftar Pengumuman"
+            subtitle={`Menampilkan ${filteredList.length} dari ${announcements.length} postingan.`}
+          />
 
-      {/* Split-Layout: Sisi Kiri Kelola Data | Sisi Kanan Live Preview Portal Warga */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
-        gap: '24px',
-        alignItems: 'start'
-      }}>
-        {/* ================= SISI KIRI: DAFTAR PENGUMUMAN & EDIT ================= */}
-        <div>
-          {/* Filter & Search Bar */}
-          <div style={{
-            background: '#ffffff',
-            borderRadius: '16px',
-            border: '1px solid #e2e8f0',
-            padding: '16px',
-            marginBottom: '16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '12px'
-          }}>
-            <div style={{ position: 'relative' }}>
-              <Search size={18} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+          <div className="dash-toolbar">
+            <div style={{ position: 'relative', flex: '1 1 240px' }}>
+              <Search size={16} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
               <input
                 type="text"
-                placeholder="Cari pengumuman atau kegiatan..."
+                className="dash-input"
+                placeholder="Cari judul, isi, atau kategori..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 12px 9px 38px',
-                  borderRadius: '10px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '13px',
-                  boxSizing: 'border-box'
-                }}
+                style={{ paddingLeft: '36px' }}
               />
             </div>
-
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <select
+                className={`dash-select${filterKategori !== 'Semua' ? ' is-active' : ''}`}
+                style={{ width: 'auto' }}
                 value={filterKategori}
                 onChange={(e) => setFilterKategori(e.target.value)}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '12px',
-                  background: '#f8fafc',
-                  color: '#334155'
-                }}
+                aria-label="Filter kategori"
               >
                 {kategoriList.map(kat => (
                   <option key={kat} value={kat}>{kat === 'Semua' ? 'Semua Kategori' : kat}</option>
                 ))}
               </select>
-
               <select
+                className={`dash-select${filterStatus !== 'Semua' ? ' is-active' : ''}`}
+                style={{ width: 'auto' }}
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                style={{
-                  padding: '6px 10px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '12px',
-                  background: '#f8fafc',
-                  color: '#334155'
-                }}
+                aria-label="Filter status"
               >
                 <option value="Semua">Semua Status</option>
-                <option value="Aktif">Aktif (Tampil di Warga)</option>
-                <option value="Draft">Draft / Tersembunyi</option>
+                <option value="Aktif">Aktif (Tayang)</option>
+                <option value="Draft">Draft</option>
               </select>
+              {isFilterActive && (
+                <button type="button" className="dash-btn" onClick={() => { setSearchQuery(''); setFilterKategori('Semua'); setFilterStatus('Semua'); }}>
+                  <RotateCcw size={13} /> Reset
+                </button>
+              )}
             </div>
           </div>
 
-          {/* List Card Pengumuman */}
-          {filteredList.length === 0 ? (
-            <div style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              border: '1px dashed #cbd5e1',
-              padding: '40px 20px',
-              textAlign: 'center'
-            }}>
-              <Bell size={40} color="#cbd5e1" style={{ marginBottom: '10px' }} />
-              <h4 style={{ fontSize: '15px', color: '#475569', margin: '0 0 4px' }}>Tidak Ada Pengumuman Ditemukan</h4>
-              <p style={{ fontSize: '12.5px', color: '#94a3b8', margin: '0 0 16px' }}>Coba ubah kata kunci pencarian atau buat pengumuman baru.</p>
-              <button
-                onClick={handleOpenAdd}
-                style={{
-                  background: '#3B7594',
-                  color: '#ffffff',
-                  padding: '8px 16px',
-                  borderRadius: '8px',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  border: 'none'
-                }}
-              >
-                + Buat Pengumuman Baru
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-              {filteredList.map((item) => (
-                <div
-                  key={item.id}
-                  style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    border: '1px solid #e2e8f0',
-                    borderLeft: `5px solid ${item.color || '#3B7594'}`,
-                    padding: '18px 20px',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  {/* Baris Atas Card */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '20px' }}>{item.icon}</span>
-                      <div>
-                        <h4 style={{ fontSize: '15.5px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                          {item.judul}
-                        </h4>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '3px' }}>
-                          <span style={{
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            padding: '2px 8px',
-                            borderRadius: '6px',
-                            background: '#f1f5f9',
-                            color: '#475569'
-                          }}>
-                            {item.kategori}
-                          </span>
-                          <span style={{ fontSize: '11.5px', color: item.color || '#3B7594', fontWeight: 700 }}>
-                            📅 {item.tanggal}
-                          </span>
+          <div style={{ marginTop: '14px' }}>
+            {filteredList.length === 0 ? (
+              <EmptyState text="Tidak ada pengumuman yang cocok. Ubah filter atau buat pengumuman baru." />
+            ) : (
+              <div className="dash-list">
+                {filteredList.map((item) => (
+                  <div key={item.id} className="dash-list-item dash-surat-item">
+                    <div style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                      <span style={{
+                        width: '40px', height: '40px', borderRadius: '12px', flexShrink: 0,
+                        background: C.primarySoft, fontSize: '20px',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        borderLeft: `3px solid ${item.color || C.primary}`
+                      }}>
+                        {item.icon}
+                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                          {item.status === 'Aktif'
+                            ? <Pill tone="good" icon={Eye}>Tayang</Pill>
+                            : <Pill tone="warn" icon={EyeOff}>Draft</Pill>}
+                          <span style={{ fontSize: '11.5px', color: C.muted, fontWeight: 600 }}>{item.kategori}</span>
+                        </div>
+                        <div style={{ fontSize: '15px', fontWeight: 800, color: C.ink }}>{item.judul}</div>
+                        <p style={{ fontSize: '12.5px', color: C.inkSoft, lineHeight: 1.5, margin: '4px 0 6px' }}>{item.deskripsi}</p>
+                        <div style={{ fontSize: '11.5px', color: C.muted, display: 'flex', flexWrap: 'wrap', gap: '4px 14px', alignItems: 'center' }}>
+                          {item.tanggal && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Calendar size={12} /> {item.tanggal}</span>}
+                          {item.waktu && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Clock size={12} /> {item.waktu}</span>}
+                          {item.lokasi && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><MapPin size={12} /> {item.lokasi}</span>}
+                          <span>oleh <strong style={{ color: C.inkSoft }}>{item.penulis || 'Pengurus RT'}</strong></span>
                         </div>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
                       <button
+                        type="button"
+                        className={`dash-btn${item.status === 'Aktif' ? '' : ' dash-btn-good'}`}
                         onClick={() => onToggleAnnouncement(item.id)}
                         title={item.status === 'Aktif' ? 'Sembunyikan dari Portal Warga' : 'Tampilkan di Portal Warga'}
-                        style={{
-                          padding: '5px 10px',
-                          borderRadius: '6px',
-                          border: `1px solid ${item.status === 'Aktif' ? '#bbf7d0' : '#e2e8f0'}`,
-                          background: item.status === 'Aktif' ? '#dcfce7' : '#f8fafc',
-                          color: item.status === 'Aktif' ? '#15803d' : '#64748b',
-                          fontSize: '11.5px',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '5px'
-                        }}
                       >
-                        {item.status === 'Aktif' ? <><Eye size={13} /> Aktif</> : <><EyeOff size={13} /> Draft</>}
+                        {item.status === 'Aktif' ? <><EyeOff size={14} /> Sembunyikan</> : <><Eye size={14} /> Tayangkan</>}
                       </button>
-
                       <button
+                        type="button"
+                        className="dash-icon-btn"
                         onClick={() => handleOpenEdit(item)}
-                        title="Edit Pengumuman"
-                        style={{
-                          padding: '6px',
-                          borderRadius: '6px',
-                          border: '1px solid #cbd5e1',
-                          background: '#ffffff',
-                          color: '#0284c7',
-                          cursor: 'pointer'
-                        }}
+                        title="Edit pengumuman"
+                        aria-label={`Edit ${item.judul}`}
                       >
-                        <Edit2 size={14} />
+                        <Edit2 size={15} />
                       </button>
-
                       <button
+                        type="button"
+                        className="dash-icon-btn is-danger"
                         onClick={() => {
                           if (window.confirm(`Yakin ingin menghapus pengumuman "${item.judul}"?`)) {
                             onDeleteAnnouncement(item.id);
                           }
                         }}
-                        title="Hapus Pengumuman"
-                        style={{
-                          padding: '6px',
-                          borderRadius: '6px',
-                          border: '1px solid #fecaca',
-                          background: '#ffffff',
-                          color: '#dc2626',
-                          cursor: 'pointer'
-                        }}
+                        title="Hapus pengumuman"
+                        aria-label={`Hapus ${item.judul}`}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
 
-                  {/* Isi Pengumuman */}
-                  <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5, margin: '8px 0 10px' }}>
-                    {item.deskripsi}
-                  </p>
+        {/* Kanan: pratinjau Portal Warga */}
+        <div className="dash-card dash-panel" style={{ position: 'sticky', top: '90px' }}>
+          <SectionHeader
+            icon={Sparkles}
+            title="Pratinjau Portal Warga"
+            subtitle="Yang dilihat warga di beranda, real-time."
+          />
 
-                  {/* Footer Info Tambahan */}
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    fontSize: '11.5px',
-                    color: '#94a3b8',
-                    borderTop: '1px solid #f1f5f9',
-                    paddingTop: '8px',
-                    flexWrap: 'wrap',
-                    gap: '8px'
-                  }}>
-                    <div style={{ display: 'flex', gap: '12px' }}>
-                      {item.lokasi && (
-                        <span>📍 {item.lokasi}</span>
-                      )}
-                      {item.waktu && (
-                        <span>⏰ {item.waktu}</span>
-                      )}
-                    </div>
-                    <span>Dibuat oleh: <strong>{item.penulis || 'Pengurus RT'}</strong></span>
+          {activeAnnouncements.length === 0 ? (
+            <EmptyState text="Tidak ada pengumuman yang sedang tayang." />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {activeAnnouncements.map((item) => (
+                <div
+                  key={item.id}
+                  style={{
+                    background: '#f8fafc',
+                    border: `1px solid ${C.line}`,
+                    borderLeft: `4px solid ${item.color || C.primary}`,
+                    borderRadius: '10px',
+                    padding: '10px 12px'
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', marginBottom: '3px' }}>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: C.ink }}>{item.icon} {item.judul}</span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: C.muted, whiteSpace: 'nowrap' }}>{item.tanggal}</span>
                   </div>
+                  <p style={{ fontSize: '12px', color: C.muted, margin: 0, lineHeight: 1.5 }}>{item.deskripsi}</p>
                 </div>
               ))}
             </div>
           )}
-        </div>
 
-        {/* ================= SISI KANAN: LIVE PREVIEW PERSIS SEPERTI DI PORTAL WARGA ================= */}
-        <div style={{ position: 'sticky', top: '90px' }}>
-          <div style={{
-            background: '#ffffff',
-            borderRadius: '18px',
-            border: '2px solid #fed7aa',
-            padding: '20px',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.06)'
-          }}>
-            {/* Header Badge Pratinjau */}
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: '16px',
-              paddingBottom: '12px',
-              borderBottom: '1px solid #f1f5f9'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '18px' }}>📱</span>
-                <div>
-                  <h4 style={{ fontSize: '13.5px', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                    Pratinjau Live di Portal Warga
-                  </h4>
-                  <span style={{ fontSize: '11px', color: '#ea580c', fontWeight: 600 }}>
-                    Tampilan langsung yang dilihat warga secara real-time
-                  </span>
-                </div>
-              </div>
-              <span style={{
-                background: '#ffedd5',
-                color: '#c2410c',
-                fontSize: '11px',
-                fontWeight: 800,
-                padding: '3px 8px',
-                borderRadius: '6px'
-              }}>
-                {activeAnnouncements.length} Tayang
-              </span>
-            </div>
-
-            {/* KOMPONEN WIDGET PAPAN INFORMASI PERSIS SEPERTI DI PORTAL WARGA */}
-            <div style={{
-              background: '#ffffff',
-              borderRadius: '16px',
-              border: '1px solid #e2e8f0',
-              padding: '20px',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-                <div style={{
-                  width: '32px',
-                  height: '32px',
-                  borderRadius: '8px',
-                  background: '#fee2e2',
-                  color: '#dc2626',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <Bell size={18} />
-                </div>
-                <h3 style={{ fontSize: '17px', fontWeight: 800, margin: 0, color: '#0f172a' }}>
-                  Papan Informasi & Agenda RT 007
-                </h3>
-              </div>
-
-              {activeAnnouncements.length === 0 ? (
-                <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', fontSize: '12.5px' }}>
-                  Tidak ada pengumuman aktif saat ini.
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  {activeAnnouncements.map((item) => (
-                    <div
-                      key={item.id}
-                      style={{
-                        background: '#f8fafc',
-                        borderRadius: '12px',
-                        padding: '14px',
-                        borderLeft: `4px solid ${item.color || '#3B7594'}`
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '4px' }}>
-                        <span style={{ fontSize: '13.5px', fontWeight: 800, color: '#1e293b' }}>
-                          {item.icon} {item.judul}
-                        </span>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: item.color || '#3B7594', whiteSpace: 'nowrap', marginLeft: '8px' }}>
-                          {item.tanggal}
-                        </span>
-                      </div>
-                      <p style={{ fontSize: '12.5px', color: '#64748b', margin: 0, lineHeight: 1.5 }}>
-                        {item.deskripsi}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div style={{ marginTop: '14px', textAlign: 'center', fontSize: '11.5px', color: '#64748b' }}>
-              💡 Pengumuman dengan status <strong>Aktif</strong> akan otomatis muncul di beranda seluruh warga.
-            </div>
+          <div style={{ marginTop: '12px', fontSize: '11.5px', color: C.muted, display: 'flex', gap: '6px', alignItems: 'flex-start' }}>
+            <Info size={14} style={{ flexShrink: 0, marginTop: '1px' }} />
+            Pengumuman berstatus Tayang otomatis muncul di beranda seluruh warga.
           </div>
         </div>
-      </div>
+      </section>
 
       {/* ================= MODAL TAMBAH / EDIT PENGUMUMAN ================= */}
       {isModalOpen && (

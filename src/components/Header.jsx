@@ -1,36 +1,37 @@
 import React from 'react';
-import { Menu, Bell, ShieldCheck, LogOut } from 'lucide-react';
+import { Menu } from 'lucide-react';
 
-export default function Header({ title, onToggleSidebar, currentUserRole = "Ketua RT", onLogout }) {
-  const getGreeting = () => {
-    if (currentUserRole.includes('Ketua')) return { name: 'Hi, Ketua RT', initial: 'KT', color: '#3B7594' };
-    if (currentUserRole.includes('Sekretaris')) return { name: 'Hi, Sekretaris', initial: 'SK', color: '#0284c7' };
-    if (currentUserRole.includes('Bendahara')) return { name: 'Hi, Bendahara', initial: 'BD', color: '#059669' };
-    return { name: 'Hi, Warga', initial: 'WG', color: '#64748b' };
-  };
-
-  const user = getGreeting();
+// Header Pengurus RT — layout disamakan dengan header Portal Warga
+export default function Header({ title, onToggleSidebar, currentUserRole = 'Ketua RT', currentUserName }) {
+  const displayName = currentUserName || currentUserRole;
 
   return (
-    <header className="top-header">
+    <header style={{
+      background: '#ffffff',
+      borderBottom: '1px solid #e2e8f0',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+      width: '100%'
+    }}>
       <div style={{
         maxWidth: '1280px',
-        width: '100%',
         margin: '0 auto',
+        padding: '12px 24px',
         display: 'flex',
-        alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 24px',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '12px',
         boxSizing: 'border-box'
       }}>
-        <div className="header-left">
-          <button 
-            className="header-hamburger-btn" 
+        {/* Hamburger + Brand */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button
+            className="header-hamburger-btn"
             onClick={onToggleSidebar}
             title="Buka Menu Navigasi"
-            style={{ 
-              color: '#3B7594', 
-              width: '40px', 
+            style={{
+              color: '#3B7594',
+              width: '40px',
               height: '40px',
               display: 'flex',
               alignItems: 'center',
@@ -44,43 +45,55 @@ export default function Header({ title, onToggleSidebar, currentUserRole = "Ketu
           >
             <Menu size={24} strokeWidth={2.4} />
           </button>
-          <h1 className="header-title">{title}</h1>
+          <div style={{
+            width: '40px',
+            height: '40px',
+            background: '#3B7594',
+            color: '#ffffff',
+            borderRadius: '10px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontWeight: 900,
+            fontSize: '20px'
+          }}>
+            S
+          </div>
+          <div>
+            <h2 style={{ fontSize: '17px', fontWeight: 800, margin: 0, color: '#1e293b' }}>
+              SI-WARGA 07
+            </h2>
+            <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+              {title || 'Panel Pengurus RT 007 / RW 030 Teluk Pucung'}
+            </span>
+          </div>
         </div>
 
-        <div className="header-right" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        {/* User info */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div style={{ textAlign: 'right' }}>
-            <div className="user-greeting" style={{ fontSize: '13.5px', lineHeight: 1.2, fontWeight: 800 }}>{user.name}</div>
-            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{currentUserRole}</div>
-          </div>
-          <div 
-            className="user-avatar-circle" 
-            style={{ background: user.color, pointerEvents: 'none' }}
-          >
-            <span style={{ fontSize: '15px', fontWeight: 800 }}>{user.initial}</span>
+            <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#1e293b' }}>
+              {displayName}
+            </div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>
+              {currentUserRole} RT 007
+            </div>
           </div>
 
-          {onLogout && (
-            <button
-              onClick={onLogout}
-              title="Keluar / Ganti Akun"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '8px 14px',
-                borderRadius: '8px',
-                background: '#fee2e2',
-                color: '#dc2626',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                border: '1px solid #fecaca',
-                cursor: 'pointer',
-                transition: 'all 0.2s'
-              }}
-            >
-              <LogOut size={15} /> Keluar
-            </button>
-          )}
+          <div style={{
+            width: '38px',
+            height: '38px',
+            borderRadius: '10px',
+            background: '#e0f2fe',
+            color: '#0369a1',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontWeight: 800,
+            fontSize: '14px'
+          }}>
+            {displayName.charAt(0)}
+          </div>
         </div>
       </div>
     </header>

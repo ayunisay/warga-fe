@@ -93,42 +93,6 @@ export const api = {
     getSummary: () => request('/transactions/summary'),
   },
 
-  // Verifikasi Transfer Iuran
-  transfers: {
-    getAll: (params = {}) => {
-      const qs = new URLSearchParams(params).toString();
-      return request(`/transfers${qs ? `?${qs}` : ''}`);
-    },
-    create: (transferData) =>
-      request('/transfers', {
-        method: 'POST',
-        body: JSON.stringify(transferData),
-      }),
-    verify: (id, verificationData) =>
-      request(`/transfers/verify/${id}`, {
-        method: 'POST',
-        body: JSON.stringify(verificationData),
-      }),
-  },
-
-  // Payment Gateway Otomatis (Midtrans / Tripay: Dynamic QRIS & Virtual Account)
-  payments: {
-    charge: (chargeData) =>
-      request('/payments/charge', {
-        method: 'POST',
-        body: JSON.stringify(chargeData),
-      }),
-    checkStatus: (orderId) => request(`/payments/status/${orderId}`),
-    simulatePayment: (orderId) =>
-      request(`/payments/simulate/${orderId}`, {
-        method: 'POST',
-      }),
-    getAll: (params = {}) => {
-      const qs = new URLSearchParams(params).toString();
-      return request(`/payments${qs ? `?${qs}` : ''}`);
-    },
-  },
-
   // Surat Pengantar
   surat: {
     getAll: (params = {}) => {

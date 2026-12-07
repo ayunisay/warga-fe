@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { 
   Users, UserCheck, Home, Baby, UserPlus, Search, Filter, 
-  Calendar, RotateCcw, Eye, EyeOff, Trash2, Edit3, MapPin, Phone, ShieldCheck, Lock, Download 
+  Calendar, RotateCcw, Eye, EyeOff, Trash2, Edit3, MapPin, Phone, ShieldCheck, Lock, Download,
+  CheckCircle2, Clock, AlertCircle
 } from 'lucide-react';
 import { DEMOGRAFI_DATA } from '../../data/mockData';
 import { maskNik, maskKk, maskPhone } from '../../utils/privacyUtils';
 import { exportCitizensToCsv } from '../../utils/exportUtils';
+import { C, StatTile, SectionHeader, Pill, HeroButton } from '../ui/DashUI';
 
 const NAMA_BULAN = [
   { code: '01', name: 'Januari' },
@@ -100,622 +102,276 @@ export default function DataWargaView({
     return `${tgl} ${bulanObj ? bulanObj.name : bln} ${thn}`;
   };
 
+  const PERIOD_PRESETS = [
+    { label: 'Semua Waktu', bulan: 'Semua', tahun: 'Semua' },
+    { label: 'Bulan Ini (Maret 2026)', bulan: '03', tahun: '2026' },
+    { label: 'Februari 2026', bulan: '02', tahun: '2026' },
+    { label: 'Januari 2026', bulan: '01', tahun: '2026' },
+    { label: 'Tahun Penuh 2026', bulan: 'Semua', tahun: '2026' },
+    { label: 'Tahun 2025', bulan: 'Semua', tahun: '2025' }
+  ];
+
+  const SUB_TABS = [
+    { key: 'master', label: 'Data Master', count: citizens.length },
+    { key: 'sementara', label: 'Sementara / Domisili', count: citizens.filter(c => c.statusTinggal === 'Sementara / Kontrak').length },
+    { key: 'mutasi', label: 'Mutasi', count: citizens.filter(c => c.statusTinggal.includes('Mutasi')).length }
+  ];
+
+  const statusTinggalPill = (status) => {
+    if (status === 'Tetap') return <Pill tone="good" icon={CheckCircle2}>{status}</Pill>;
+    if (status.includes('Mutasi')) return <Pill tone="bad" icon={AlertCircle}>{status}</Pill>;
+    return <Pill tone="warn" icon={Home}>{status}</Pill>;
+  };
+
+  const activeFilterLabel = [
+    filterBulan !== 'Semua' ? `Bulan ${NAMA_BULAN.find(b => b.code === filterBulan)?.name}` : '',
+    filterTahun !== 'Semua' ? `Tahun ${filterTahun}` : ''
+  ].filter(Boolean).join(' ');
+
   return (
-    <div className="data-warga-page">
-      {/* Top Header: Title & Actions */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: '16px',
-        marginBottom: '20px'
-      }}>
+    <div className="dash data-warga-page">
+      {/* ===== HERO ===== */}
+      <section className="dash-hero">
         <div>
-          <h2 style={{ fontSize: '24px', fontWeight: 800, color: '#1e293b', margin: 0 }}>
-            Data Kependudukan RT 007
-          </h2>
-          <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0 0' }}>
-            Data kependudukan warga, demografi, dan status domisili RT 007 / RW 030
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700 }}>
+              KEPENDUDUKAN · RT 007 / RW 030
+            </span>
+            <span style={{ fontSize: '12px', color: '#e2e8f0', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <MapPin size={13} /> Kel. Teluk Pucung, Bekasi Utara
+            </span>
+          </div>
+          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 6px' }}>
+            Data Kependudukan Warga
+          </h1>
+          <p style={{ fontSize: '13.5px', color: '#cbd5e1', maxWidth: '560px', lineHeight: 1.5, margin: 0 }}>
+            Kelola data penduduk tetap, domisili sementara, dan mutasi kependudukan RT 007.
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button 
-            type="button"
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <HeroButton primary icon={UserPlus} onClick={onOpenAddModal}>Tambah Warga</HeroButton>
+          <HeroButton
+            icon={Download}
             onClick={() => exportCitizensToCsv(filteredCitizens)}
-            title="Unduh seluruh data kependudukan ke format file Excel / CSV"
-            style={{
-              background: '#059669',
-              color: '#ffffff',
-              padding: '10px 18px',
-              borderRadius: '10px',
-              fontSize: '13.5px',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              border: 'none',
-              cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)'
-            }}
+            title="Unduh data warga yang sedang ditampilkan ke file CSV (Excel)"
           >
-            <Download size={18} /> Unduh Data Warga (CSV)
-          </button>
-
-          <button 
-            onClick={onOpenAddModal}
-            style={{
-              background: '#3B7594',
-              color: '#ffffff',
-              padding: '10px 18px',
-              borderRadius: '10px',
-              fontSize: '13.5px',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              border: 'none',
-              cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(59, 117, 148, 0.3)'
-            }}
-          >
-            <UserPlus size={18} /> Tambah Warga Baru
-          </button>
+            Unduh CSV ({filteredCitizens.length})
+          </HeroButton>
         </div>
-      </div>
+      </section>
 
-      {/* 8 Yellow Cards (Grid 4x2, EXACTLY MATCHES Image 4) */}
-      <div className="yellow-cards-grid-8">
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Total Penduduk</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.totalWarga} <span style={{ fontSize: '14px' }}>Jiwa</span></div>
-          <div className="card-subtext">Warga terdata di RT 007</div>
-        </div>
+      {/* ===== KPI ===== */}
+      <section className="dash-kpi-grid">
+        <StatTile icon={Users} label="Total Penduduk" value={DEMOGRAFI_DATA.totalWarga} unit="Jiwa">
+          <span>{DEMOGRAFI_DATA.pria} Pria · {DEMOGRAFI_DATA.wanita} Wanita</span>
+        </StatTile>
+        <StatTile icon={Home} label="Kepala Keluarga" value={DEMOGRAFI_DATA.totalKK} unit="KK">
+          <span>Kepala rumah tangga terdata</span>
+        </StatTile>
+        <StatTile icon={UserCheck} label="Usia Produktif" value={DEMOGRAFI_DATA.usiaProduktif} unit="Jiwa">
+          <span><Baby size={12} style={{ verticalAlign: '-2px' }} /> {DEMOGRAFI_DATA.balita} anak · {DEMOGRAFI_DATA.lansia} lansia</span>
+        </StatTile>
+        <StatTile icon={MapPin} iconBg={C.warnSoft} iconColor={C.warn} label="Domisili Sementara" value={DEMOGRAFI_DATA.wargaSementara} unit="Jiwa">
+          <Pill tone="warn" icon={Home}>Kontrak / Kos</Pill>
+        </StatTile>
+      </section>
 
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Kepala Keluarga</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.totalKK} <span style={{ fontSize: '14px' }}>KK</span></div>
-          <div className="card-subtext">Kepala Rumah Tangga</div>
-        </div>
+      {/* ===== DAFTAR WARGA ===== */}
+      <section className="dash-card dash-panel">
+        <SectionHeader
+          icon={Users}
+          title="Daftar Warga RT 007"
+          subtitle={`${filteredCitizens.length} data ditampilkan${activeFilterLabel ? ` · Filter: ${activeFilterLabel}` : ''}`}
+          actions={
+            <div className="dash-seg" role="tablist" aria-label="Kategori data warga">
+              {SUB_TABS.map(t => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeSubMenu === t.key}
+                  className={`dash-seg-btn${activeSubMenu === t.key ? ' active' : ''}`}
+                  onClick={() => onSelectSubMenu('warga', t.key)}
+                >
+                  {t.label} <span className="dash-seg-count">{t.count}</span>
+                </button>
+              ))}
+            </div>
+          }
+        />
 
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Laki - Laki</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.pria} <span style={{ fontSize: '14px' }}>Jiwa</span></div>
-          <div className="card-subtext">51% Rasio Pria</div>
-        </div>
-
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Perempuan</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.wanita} <span style={{ fontSize: '14px' }}>Jiwa</span></div>
-          <div className="card-subtext">49% Rasio Wanita</div>
-        </div>
-
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Balita & Anak</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.balita} <span style={{ fontSize: '14px' }}>Jiwa</span></div>
-          <div className="card-subtext">Usia di bawah 17 thn</div>
-        </div>
-
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Usia Produktif</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.usiaProduktif} <span style={{ fontSize: '14px' }}>Jiwa</span></div>
-          <div className="card-subtext">Usia 18 - 59 thn</div>
-        </div>
-
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Lansia (≥60)</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.lansia} <span style={{ fontSize: '14px' }}>Jiwa</span></div>
-          <div className="card-subtext">Penerima posyandu lansia</div>
-        </div>
-
-        <div className="yellow-card" style={{ minHeight: '120px', padding: '18px 20px' }}>
-          <div className="card-label" style={{ marginTop: 0 }}>Domisili Sementara</div>
-          <div className="card-value" style={{ fontSize: '28px' }}>{DEMOGRAFI_DATA.wargaSementara} <span style={{ fontSize: '14px' }}>Jiwa</span></div>
-          <div className="card-subtext">Kontrak / Kos / Sementara</div>
-        </div>
-      </div>
-
-      {/* Submenu Filter Tabs & Controls */}
-      <div style={{
-        background: '#ffffff',
-        borderRadius: '16px',
-        padding: '20px 24px',
-        border: '1px solid #e2e8f0',
-        boxShadow: 'var(--shadow-sm)',
-        marginBottom: '24px'
-      }}>
-        {/* Row 1: Submenu Tabs & Tambah Warga Button */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '16px',
-          borderBottom: '1px solid #f1f5f9',
-          paddingBottom: '16px',
-          marginBottom: '16px'
-        }}>
-          {/* Submenu Tabs */}
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button 
-              onClick={() => onSelectSubMenu('warga', 'master')}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '13px',
-                fontWeight: 700,
-                background: activeSubMenu === 'master' ? '#3B7594' : '#f1f5f9',
-                color: activeSubMenu === 'master' ? '#ffffff' : '#475569'
-              }}
-            >
-              Data Master Penduduk
-            </button>
-            <button 
-              onClick={() => onSelectSubMenu('warga', 'sementara')}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '13px',
-                fontWeight: 700,
-                background: activeSubMenu === 'sementara' ? '#3B7594' : '#f1f5f9',
-                color: activeSubMenu === 'sementara' ? '#ffffff' : '#475569'
-              }}
-            >
-              Penduduk Sementara / Domisili ({citizens.filter(c => c.statusTinggal === 'Sementara / Kontrak').length})
-            </button>
-            <button 
-              onClick={() => onSelectSubMenu('warga', 'mutasi')}
-              style={{
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '13px',
-                fontWeight: 700,
-                background: activeSubMenu === 'mutasi' ? '#3B7594' : '#f1f5f9',
-                color: activeSubMenu === 'mutasi' ? '#ffffff' : '#475569'
-              }}
-            >
-              Mutasi Kependudukan ({citizens.filter(c => c.statusTinggal.includes('Mutasi')).length})
-            </button>
-          </div>
-
-          {/* Action buttons */}
-          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button 
-              type="button"
-              onClick={() => exportCitizensToCsv(filteredCitizens)}
-              title="Unduh seluruh data kependudukan terfilter ke format file Excel / CSV"
-              style={{
-                background: '#059669',
-                color: '#ffffff',
-                padding: '10px 16px',
-                borderRadius: '10px',
-                fontSize: '13px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                border: 'none',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(5, 150, 105, 0.25)'
-              }}
-            >
-              <Download size={16} /> Unduh CSV Warga ({filteredCitizens.length})
-            </button>
-            <button 
-              onClick={onOpenAddModal}
-              style={{
-                background: '#3B7594',
-                color: '#ffffff',
-                padding: '10px 18px',
-                borderRadius: '10px',
-                fontSize: '13.5px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                border: 'none',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(59, 117, 148, 0.3)'
-              }}
-            >
-              <UserPlus size={18} /> Tambah Warga Baru
-            </button>
-          </div>
-        </div>
-
-        {/* Row 2: Search Bar & Filters (Blok, Bulan, Tahun) */}
-        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-          {/* Search input */}
-          <div style={{ flex: '1 1 240px', minWidth: '220px', position: 'relative' }}>
-            <Search size={18} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '11px' }} />
-            <input 
+        {/* Pencarian & filter */}
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <div style={{ flex: '1 1 260px', position: 'relative' }}>
+            <Search size={17} color="#94a3b8" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
               type="text"
+              className="dash-input"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Cari berdasarkan nama warga, NIK, atau alamat..."
-              style={{
-                width: '100%',
-                padding: '10px 12px 10px 38px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '13.5px'
-              }}
+              placeholder="Cari nama, NIK, atau alamat..."
+              style={{ paddingLeft: '38px' }}
             />
           </div>
 
-          {/* Filter Per-Bulan */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <Calendar size={16} color="#3B7594" />
-            <select 
+            <Calendar size={16} color={C.primary} />
+            <select
+              className={`dash-select${filterBulan !== 'Semua' ? ' is-active' : ''}`}
               value={filterBulan}
               onChange={(e) => setFilterBulan(e.target.value)}
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: filterBulan !== 'Semua' ? '1.5px solid #3B7594' : '1px solid #cbd5e1',
-                fontSize: '13px',
-                background: filterBulan !== 'Semua' ? '#eaf3f8' : '#ffffff',
-                color: filterBulan !== 'Semua' ? '#2c5c75' : '#334155',
-                fontWeight: 700
-              }}
-              title="Filter Kategori Berdasarkan Bulan"
+              title="Filter berdasarkan bulan terdaftar"
             >
               <option value="Semua">Semua Bulan</option>
               {NAMA_BULAN.map(b => (
-                <option key={b.code} value={b.code}>Bulan {b.name}</option>
+                <option key={b.code} value={b.code}>{b.name}</option>
               ))}
             </select>
           </div>
 
-          {/* Filter Per-Tahun */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <select 
-              value={filterTahun}
-              onChange={(e) => setFilterTahun(e.target.value)}
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: filterTahun !== 'Semua' ? '1.5px solid #3B7594' : '1px solid #cbd5e1',
-                fontSize: '13px',
-                background: filterTahun !== 'Semua' ? '#eaf3f8' : '#ffffff',
-                color: filterTahun !== 'Semua' ? '#2c5c75' : '#334155',
-                fontWeight: 700
-              }}
-              title="Filter Kategori Berdasarkan Tahun"
-            >
-              <option value="Semua">Semua Tahun</option>
-              <option value="2026">Tahun 2026</option>
-              <option value="2025">Tahun 2025</option>
-              <option value="2024">Tahun 2024</option>
-            </select>
-          </div>
+          <select
+            className={`dash-select${filterTahun !== 'Semua' ? ' is-active' : ''}`}
+            value={filterTahun}
+            onChange={(e) => setFilterTahun(e.target.value)}
+            title="Filter berdasarkan tahun terdaftar"
+          >
+            <option value="Semua">Semua Tahun</option>
+            <option value="2026">2026</option>
+            <option value="2025">2025</option>
+            <option value="2024">2024</option>
+          </select>
 
-          {/* Reset Filter Button */}
           {isFilterActive && (
-            <button
-              onClick={handleResetFilters}
-              style={{
-                padding: '9px 12px',
-                borderRadius: '8px',
-                background: '#fee2e2',
-                color: '#dc2626',
-                fontSize: '12.5px',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px'
-              }}
-              title="Reset semua filter"
-            >
+            <button type="button" className="dash-btn" onClick={handleResetFilters} title="Reset semua filter">
               <RotateCcw size={14} /> Reset
             </button>
           )}
         </div>
 
-        {/* Row 3: Quick Filter Presets (Kategori Cepat Periode) */}
-        <div style={{ 
-          marginTop: '14px', 
-          paddingTop: '12px', 
-          borderTop: '1px dashed #e2e8f0', 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '8px', 
-          flexWrap: 'wrap' 
-        }}>
-          <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 700 }}>
-            Kategori Periode Cepat:
+        {/* Preset periode */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '12px' }}>
+          <span style={{ fontSize: '12px', color: C.muted, fontWeight: 700, marginRight: '2px' }}>
+            <Filter size={12} style={{ verticalAlign: '-2px' }} /> Periode:
           </span>
-          <button
-            onClick={() => handleSetPeriod('Semua', 'Semua')}
-            style={{
-              fontSize: '11.5px',
-              padding: '4px 10px',
-              borderRadius: '6px',
-              background: filterBulan === 'Semua' && filterTahun === 'Semua' ? '#3B7594' : '#f1f5f9',
-              color: filterBulan === 'Semua' && filterTahun === 'Semua' ? '#ffffff' : '#475569',
-              fontWeight: 600
-            }}
-          >
-            Semua Waktu
-          </button>
-          <button
-            onClick={() => handleSetPeriod('03', '2026')}
-            style={{
-              fontSize: '11.5px',
-              padding: '4px 10px',
-              borderRadius: '6px',
-              background: filterBulan === '03' && filterTahun === '2026' ? '#3B7594' : '#f1f5f9',
-              color: filterBulan === '03' && filterTahun === '2026' ? '#ffffff' : '#475569',
-              fontWeight: 600
-            }}
-          >
-            Bulan Ini (Maret 2026)
-          </button>
-          <button
-            onClick={() => handleSetPeriod('02', '2026')}
-            style={{
-              fontSize: '11.5px',
-              padding: '4px 10px',
-              borderRadius: '6px',
-              background: filterBulan === '02' && filterTahun === '2026' ? '#3B7594' : '#f1f5f9',
-              color: filterBulan === '02' && filterTahun === '2026' ? '#ffffff' : '#475569',
-              fontWeight: 600
-            }}
-          >
-            Februari 2026
-          </button>
-          <button
-            onClick={() => handleSetPeriod('01', '2026')}
-            style={{
-              fontSize: '11.5px',
-              padding: '4px 10px',
-              borderRadius: '6px',
-              background: filterBulan === '01' && filterTahun === '2026' ? '#3B7594' : '#f1f5f9',
-              color: filterBulan === '01' && filterTahun === '2026' ? '#ffffff' : '#475569',
-              fontWeight: 600
-            }}
-          >
-            Januari 2026
-          </button>
-          <button
-            onClick={() => handleSetPeriod('Semua', '2026')}
-            style={{
-              fontSize: '11.5px',
-              padding: '4px 10px',
-              borderRadius: '6px',
-              background: filterBulan === 'Semua' && filterTahun === '2026' ? '#3B7594' : '#f1f5f9',
-              color: filterBulan === 'Semua' && filterTahun === '2026' ? '#ffffff' : '#475569',
-              fontWeight: 600
-            }}
-          >
-            Tahun Penuh 2026
-          </button>
-          <button
-            onClick={() => handleSetPeriod('Semua', '2025')}
-            style={{
-              fontSize: '11.5px',
-              padding: '4px 10px',
-              borderRadius: '6px',
-              background: filterBulan === 'Semua' && filterTahun === '2025' ? '#3B7594' : '#f1f5f9',
-              color: filterBulan === 'Semua' && filterTahun === '2025' ? '#ffffff' : '#475569',
-              fontWeight: 600
-            }}
-          >
-            Tahun 2025
-          </button>
+          {PERIOD_PRESETS.map(p => (
+            <button
+              key={p.label}
+              type="button"
+              className={`dash-chip${filterBulan === p.bulan && filterTahun === p.tahun ? ' active' : ''}`}
+              onClick={() => handleSetPeriod(p.bulan, p.tahun)}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
-      </div>
 
-      {/* UU PDP Protection Banner */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 18px',
-        background: isPrivacyMasked ? 'linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)' : 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-        borderRadius: '12px',
-        border: isPrivacyMasked ? '1px solid #bbf7d0' : '1px solid #fde68a',
-        marginBottom: '16px',
-        gap: '12px',
-        flexWrap: 'wrap'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <ShieldCheck size={22} color={isPrivacyMasked ? "#16a34a" : "#d97706"} />
-          <div>
-            <span style={{ fontSize: '13px', fontWeight: 800, color: isPrivacyMasked ? '#166534' : '#92400e', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              {isPrivacyMasked ? '🛡️ Mode Pelindungan Data Pribadi (UU PDP No. 27/2022) Aktif' : '⚠️ Mode Buka Sensor Data Warga Terbuka'}
-              <span style={{ fontSize: '10px', background: isPrivacyMasked ? '#dcfce7' : '#fef3c7', padding: '1px 6px', borderRadius: '4px', border: '1px solid rgba(0,0,0,0.1)' }}>
-                AES-256 At-Rest
-              </span>
-            </span>
-            <p style={{ margin: 0, fontSize: '11.5px', color: '#475569' }}>
-              {isPrivacyMasked 
-                ? 'NIK, No. KK, dan kontak disensor otomatis di layar serta disimpan dengan enkripsi AES-256 di basis data.' 
-                : 'Perhatian: NIK & No. KK ditampilkan lengkap untuk verifikasi administratif pengurus. Jaga kerahasiaan data.'}
-            </p>
+        {/* Pelindungan data pribadi (UU PDP) */}
+        <div className={`dash-privacy${isPrivacyMasked ? '' : ' is-open'}`}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+            {isPrivacyMasked ? <ShieldCheck size={20} color={C.good} /> : <Lock size={20} color={C.warn} />}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: isPrivacyMasked ? '#166534' : '#92400e' }}>
+                {isPrivacyMasked ? 'Mode Pelindungan Data Pribadi aktif' : 'Sensor data dibuka'}
+                <span style={{ fontSize: '10px', fontWeight: 700, marginLeft: '6px', padding: '1px 6px', borderRadius: '4px', background: '#ffffff', border: `1px solid ${C.line}`, color: C.muted }}>
+                  UU PDP · AES-256
+                </span>
+              </div>
+              <div style={{ fontSize: '11.5px', color: C.inkSoft }}>
+                {isPrivacyMasked
+                  ? 'NIK, No. KK, dan kontak disensor di layar serta terenkripsi di basis data.'
+                  : 'NIK & No. KK tampil lengkap untuk verifikasi administratif. Jaga kerahasiaan data.'}
+              </div>
+            </div>
           </div>
-        </div>
-        <button
-          onClick={() => {
-            const nextState = !isPrivacyMasked;
-            setIsPrivacyMasked(nextState);
-            if (nextState) setRevealedIds(new Set());
-          }}
-          style={{
-            padding: '7px 14px',
-            borderRadius: '8px',
-            fontSize: '12px',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            background: isPrivacyMasked ? '#16a34a' : '#d97706',
-            color: '#ffffff',
-            border: 'none',
-            cursor: 'pointer',
-            boxShadow: '0 2px 6px rgba(0,0,0,0.1)'
-          }}
-        >
-          {isPrivacyMasked ? <><Eye size={14} /> Buka Sensor (Unmask)</> : <><EyeOff size={14} /> Kunci Kembali (Mask)</>}
-        </button>
-      </div>
-
-      {/* Citizen Data Table */}
-      <div style={{
-        background: '#ffffff',
-        borderRadius: '16px',
-        border: '1px solid #e2e8f0',
-        overflow: 'hidden',
-        boxShadow: 'var(--shadow-sm)'
-      }}>
-        <div style={{ padding: '16px 22px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-          <div>
-            <h3 style={{ fontSize: '15px', fontWeight: 800, color: '#1e293b' }}>
-              Daftar Warga RT 007 ({filteredCitizens.length} Data Ditampilkan)
-            </h3>
-            {(filterBulan !== 'Semua' || filterTahun !== 'Semua') && (
-              <span style={{ fontSize: '12px', color: '#0369a1', fontWeight: 600 }}>
-                Filter Aktif: {filterBulan !== 'Semua' ? `Bulan ${NAMA_BULAN.find(b => b.code === filterBulan)?.name} ` : ''}{filterTahun !== 'Semua' ? `Tahun ${filterTahun}` : ''}
-              </span>
-            )}
-          </div>
-          <span style={{ fontSize: '12px', color: '#64748b' }}>
-            Wilayah: Kelurahan Teluk Pucung, Bekasi Utara
-          </span>
+          <button
+            type="button"
+            className={`dash-btn ${isPrivacyMasked ? '' : 'dash-btn-primary'}`}
+            onClick={() => {
+              const nextState = !isPrivacyMasked;
+              setIsPrivacyMasked(nextState);
+              if (nextState) setRevealedIds(new Set());
+            }}
+          >
+            {isPrivacyMasked ? <><Eye size={14} /> Buka Sensor</> : <><EyeOff size={14} /> Kunci Kembali</>}
+          </button>
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+        {/* Tabel */}
+        <div style={{ overflowX: 'auto', marginTop: '16px' }}>
+          <table className="dash-table">
             <thead>
-              <tr style={{ background: '#f8fafc', color: '#64748b', textAlign: 'left', borderBottom: '1px solid #e2e8f0' }}>
-                <th style={{ padding: '12px 18px' }}>Nama & NIK</th>
-                <th style={{ padding: '12px 14px' }}>Jenis Kelamin</th>
-                <th style={{ padding: '12px 14px' }}>Alamat / Blok</th>
-                <th style={{ padding: '12px 14px' }}>Pekerjaan</th>
-                <th style={{ padding: '12px 14px' }}>Status Tinggal</th>
-                <th style={{ padding: '12px 14px' }}>Tgl Terdaftar</th>
-                <th style={{ padding: '12px 14px' }}>Iuran RT</th>
-                <th style={{ padding: '12px 18px', textAlign: 'center' }}>Aksi</th>
+              <tr>
+                <th>Nama & NIK</th>
+                <th>Jenis Kelamin</th>
+                <th>Alamat / Blok</th>
+                <th>Pekerjaan</th>
+                <th>Status Tinggal</th>
+                <th>Tgl Terdaftar</th>
+                <th>Iuran RT</th>
+                <th style={{ textAlign: 'center' }}>Aksi</th>
               </tr>
             </thead>
             <tbody>
               {filteredCitizens.length === 0 ? (
                 <tr>
-                  <td colSpan={8} style={{ padding: '36px', textAlign: 'center', color: '#94a3b8' }}>
-                    Tidak ada data warga yang cocok dengan filter periode (Bulan / Tahun) atau pencarian ini.
+                  <td colSpan={8} style={{ padding: '36px', textAlign: 'center', color: C.muted }}>
+                    Tidak ada data warga yang cocok dengan pencarian atau filter periode ini.
                   </td>
                 </tr>
               ) : (
-                filteredCitizens.map((c) => (
-                  <tr key={c.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '14px 18px' }}>
-                      <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '13.5px' }}>{c.nama}</div>
-                      <div style={{ fontSize: '11.5px', color: '#64748b', fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
-                        <span>NIK: {isPrivacyMasked && !revealedIds.has(c.id) ? (c.nikMasked || maskNik(c.nik)) : c.nik}</span>
-                        <button
-                          onClick={() => toggleRevealRow(c.id)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            padding: '0 2px',
-                            cursor: 'pointer',
-                            color: isPrivacyMasked && !revealedIds.has(c.id) ? '#94a3b8' : '#0284c7',
-                            display: 'inline-flex',
-                            alignItems: 'center'
-                          }}
-                          title={isPrivacyMasked && !revealedIds.has(c.id) ? "Buka sensor NIK (UU PDP)" : "Sensor kembali NIK"}
-                        >
-                          {isPrivacyMasked && !revealedIds.has(c.id) ? <Eye size={12} /> : <EyeOff size={12} />}
-                        </button>
-                      </div>
-                    </td>
-                    <td style={{ padding: '14px 14px', color: '#334155' }}>{c.jenisKelamin}</td>
-                    <td style={{ padding: '14px 14px' }}>
-                      <div style={{ fontWeight: 600, color: '#1e293b' }}>{c.alamat}</div>
-                      <div style={{ fontSize: '11px', color: '#64748b' }}>Blok {c.blok} - No. {c.noRumah}</div>
-                    </td>
-                    <td style={{ padding: '14px 14px', color: '#475569' }}>{c.pekerjaan}</td>
-                    <td style={{ padding: '14px 14px' }}>
-                      <span style={{
-                        padding: '4px 8px',
-                        borderRadius: '6px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        background: c.statusTinggal === 'Tetap' ? '#dcfce7' : c.statusTinggal.includes('Mutasi') ? '#fee2e2' : '#fef9c3',
-                        color: c.statusTinggal === 'Tetap' ? '#15803d' : c.statusTinggal.includes('Mutasi') ? '#b91c1c' : '#854d0e'
-                      }}>
-                        {c.statusTinggal}
-                      </span>
-                    </td>
-                    <td style={{ padding: '14px 14px', color: '#334155', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                      {formatTanggalIndo(c.tanggalDaftar)}
-                    </td>
-                    <td style={{ padding: '14px 14px' }}>
-                      <span style={{
-                        padding: '4px 8px',
-                        borderRadius: '6px',
-                        fontSize: '11px',
-                        fontWeight: 700,
-                        background: c.statusIuran === 'Lunas' ? '#dcfce7' : '#fee2e2',
-                        color: c.statusIuran === 'Lunas' ? '#15803d' : '#b91c1c'
-                      }}>
-                        {c.statusIuran}
-                      </span>
-                    </td>
-                    <td style={{ padding: '14px 18px', textAlign: 'center' }}>
-                      <div style={{ display: 'inline-flex', gap: '6px' }}>
-                        <button 
-                          onClick={() => setSelectedCitizen(c)}
-                          title="Lihat Detail Profil"
-                          style={{
-                            padding: '6px',
-                            borderRadius: '6px',
-                            background: '#e0f2fe',
-                            color: '#0284c7',
-                            border: 'none',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Eye size={15} />
-                        </button>
-                        <button 
-                          onClick={() => onEditCitizen && onEditCitizen(c)}
-                          title="Edit Data Kependudukan"
-                          style={{
-                            padding: '6px',
-                            borderRadius: '6px',
-                            background: '#fef3c7',
-                            color: '#d97706',
-                            border: 'none',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Edit3 size={15} />
-                        </button>
-                        <button 
-                          onClick={() => onDeleteCitizen(c.id)}
-                          title="Hapus Warga"
-                          style={{
-                            padding: '6px',
-                            borderRadius: '6px',
-                            background: '#fee2e2',
-                            color: '#dc2626',
-                            border: 'none',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                filteredCitizens.map((c) => {
+                  const masked = isPrivacyMasked && !revealedIds.has(c.id);
+                  return (
+                    <tr key={c.id}>
+                      <td>
+                        <div style={{ fontWeight: 700, color: C.ink, fontSize: '13.5px' }}>{c.nama}</div>
+                        <div style={{ fontSize: '11.5px', color: C.muted, fontFamily: 'monospace', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '2px' }}>
+                          <span>NIK: {masked ? (c.nikMasked || maskNik(c.nik)) : c.nik}</span>
+                          <button
+                            type="button"
+                            onClick={() => toggleRevealRow(c.id)}
+                            style={{ background: 'none', border: 'none', padding: '0 2px', cursor: 'pointer', color: masked ? '#94a3b8' : '#0284c7', display: 'inline-flex', alignItems: 'center' }}
+                            title={masked ? 'Buka sensor NIK (UU PDP)' : 'Sensor kembali NIK'}
+                          >
+                            {masked ? <Eye size={12} /> : <EyeOff size={12} />}
+                          </button>
+                        </div>
+                      </td>
+                      <td style={{ color: C.inkSoft }}>{c.jenisKelamin}</td>
+                      <td>
+                        <div style={{ fontWeight: 600, color: C.ink }}>{c.alamat}</div>
+                        <div style={{ fontSize: '11px', color: C.muted }}>Blok {c.blok} · No. {c.noRumah}</div>
+                      </td>
+                      <td style={{ color: C.inkSoft }}>{c.pekerjaan}</td>
+                      <td>{statusTinggalPill(c.statusTinggal)}</td>
+                      <td style={{ color: C.inkSoft, whiteSpace: 'nowrap' }}>{formatTanggalIndo(c.tanggalDaftar)}</td>
+                      <td>
+                        {c.statusIuran === 'Lunas'
+                          ? <Pill tone="good" icon={CheckCircle2}>Lunas</Pill>
+                          : <Pill tone="bad" icon={Clock}>{c.statusIuran}</Pill>}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
+                        <div style={{ display: 'inline-flex', gap: '6px' }}>
+                          <button type="button" className="dash-icon-btn" onClick={() => setSelectedCitizen(c)} title="Lihat detail profil">
+                            <Eye size={15} />
+                          </button>
+                          <button type="button" className="dash-icon-btn" onClick={() => onEditCitizen && onEditCitizen(c)} title="Edit data kependudukan">
+                            <Edit3 size={15} />
+                          </button>
+                          <button type="button" className="dash-icon-btn is-danger" onClick={() => onDeleteCitizen(c.id)} title="Hapus warga">
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* Citizen Detail Popup */}
       {selectedCitizen && (

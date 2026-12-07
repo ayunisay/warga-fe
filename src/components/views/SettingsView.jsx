@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { 
   Settings, Shield, User, Key, CheckCircle, Building, 
-  Edit3, Trash2, UserPlus, ShieldAlert, Check, X, ShieldCheck, AlertCircle 
+  Edit3, Trash2, UserPlus, ShieldAlert, Check, X, ShieldCheck, AlertCircle, Eye
 } from 'lucide-react';
 import { RT_INFO } from '../../data/mockData';
+import { C, StatTile, SectionHeader, Pill, HeroButton } from '../ui/DashUI';
 
 export default function SettingsView({ 
   users, 
@@ -95,396 +96,263 @@ export default function SettingsView({
     { value: 'Bendahara', desc: 'Kelola Kas Masuk, Kas Keluar, & Status Iuran Warga' },
   ];
 
+  const activeUsers = users.filter(u => u.status === 'Aktif').length;
+  const editorCount = users.filter(u => u.role === 'Ketua RT' || u.role === 'Sekretaris').length;
+
+  const SUB_TABS = [
+    { key: 'pengurus', label: 'Pengguna & Role' },
+    { key: 'matriks', label: 'Matriks Hak Akses' },
+    { key: 'wilayah', label: 'Profil Wilayah' }
+  ];
+  const PANEL_HEADERS = {
+    pengurus: { icon: User, title: 'Pengguna & Hak Akses', subtitle: `${users.length} akun pengurus terdaftar di SI-WARGA 07.` },
+    matriks: { icon: Key, title: 'Matriks Hak Akses', subtitle: 'Kewenangan setiap peran pada modul sistem.' },
+    wilayah: { icon: Building, title: 'Profil Wilayah RT / RW', subtitle: 'Identitas wilayah yang tampil di kop surat & portal.' }
+  };
+  const panelHeader = PANEL_HEADERS[activeTab];
+
+  const ACCESS = {
+    full: (label) => <Pill tone="good" icon={Check}>{label}</Pill>,
+    view: (label) => <Pill tone="neutral" icon={Eye}>{label}</Pill>,
+    none: (label) => <Pill tone="bad" icon={X}>{label}</Pill>
+  };
+  const MATRIX = [
+    { role: 'Ketua RT', cells: [ACCESS.full('Akses Penuh'), ACCESS.full('Akses Penuh'), ACCESS.full('Akses & TTD'), ACCESS.full('Bisa Edit')] },
+    { role: 'Sekretaris', cells: [ACCESS.full('Akses Penuh'), ACCESS.view('Lihat Laporan'), ACCESS.full('Buat & Cetak'), ACCESS.full('Bisa Edit')] },
+    { role: 'Bendahara', cells: [ACCESS.view('Lihat Data'), ACCESS.full('Kelola Kas & Iuran'), ACCESS.none('Tidak Ada'), ACCESS.none('Tidak Bisa')] }
+  ];
+
+  const WILAYAH = [
+    { label: 'Rukun Tetangga (RT)', value: `RT ${RT_INFO.rt}` },
+    { label: 'Rukun Warga (RW)', value: `RW ${RT_INFO.rw}` },
+    { label: 'Kelurahan', value: RT_INFO.kelurahan },
+    { label: 'Kecamatan', value: RT_INFO.kecamatan },
+    { label: 'Kota & Provinsi', value: `${RT_INFO.kota}, ${RT_INFO.provinsi}` },
+    { label: 'Alamat Sekretariat Pos RT', value: RT_INFO.alamatSekretariat }
+  ];
+
   return (
-    <div className="settings-page">
-      {/* Role Simulation Switcher & Notice */}
-      <div style={{
-        background: '#ffffff',
-        borderRadius: '16px',
-        padding: '18px 22px',
-        border: '1px solid #e2e8f0',
-        marginBottom: '20px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '14px',
-        boxShadow: 'var(--shadow-sm)'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '10px',
-            background: isAuthorized ? '#dcfce7' : '#fee2e2',
-            color: isAuthorized ? '#15803d' : '#b91c1c',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}>
-            {isAuthorized ? <ShieldCheck size={24} /> : <ShieldAlert size={24} />}
+    <div className="dash">
+      {/* ===== HERO ===== */}
+      <section className="dash-hero">
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+            <span style={{ background: 'rgba(255,255,255,0.2)', padding: '4px 10px', borderRadius: '8px', fontSize: '11.5px', fontWeight: 700 }}>
+              PENGATURAN · RT 007 / RW 030
+            </span>
+            <span style={{ fontSize: '12px', color: isAuthorized ? '#bbf7d0' : '#fef08a', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              {isAuthorized ? <ShieldCheck size={13} /> : <ShieldAlert size={13} />}
+              {isAuthorized ? 'Anda dapat mengelola pengguna & role' : 'Mode lihat saja'}
+            </span>
           </div>
-          <div>
-            <div style={{ fontSize: '13px', color: '#64748b' }}>Simulasi Pengguna Aktif (Role-Based Access):</div>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: '#1e293b' }}>
-              Login Sebagai: <span style={{ color: '#3B7594' }}>{currentUserRole}</span>
-            </div>
-          </div>
+          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 6px' }}>
+            Pengaturan Sistem
+          </h1>
+          <p style={{ fontSize: '13.5px', color: '#cbd5e1', maxWidth: '560px', lineHeight: 1.5, margin: 0 }}>
+            Kelola akun pengurus, peran & hak akses, serta identitas wilayah RT 007.
+          </p>
         </div>
 
-        {/* Quick Role Selector */}
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          {isAuthorized && (
+            <HeroButton primary icon={UserPlus} onClick={() => setShowAddModal(true)}>Tambah Pengguna</HeroButton>
+          )}
+        </div>
+      </section>
+
+      {/* ===== SIMULASI ROLE ===== */}
+      <div className="dash-card" style={{ padding: '14px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <span style={{ fontSize: '12.5px', fontWeight: 600, color: '#475569' }}>Ganti Akun Simulasi:</span>
-          <select 
-            value={currentUserRole}
-            onChange={(e) => onChangeCurrentRole(e.target.value)}
-            style={{
-              padding: '8px 14px',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontSize: '13px',
-              fontWeight: 700,
-              background: '#f8fafc',
-              color: '#1e293b',
-              cursor: 'pointer'
-            }}
-          >
-            <option value="Ketua RT">Ketua RT (Punya Akses Edit User & Role)</option>
-            <option value="Sekretaris">Sekretaris (Punya Akses Edit User & Role)</option>
-            <option value="Bendahara">Bendahara (Tanpa Akses Edit User & Role)</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px' }}>
-        <button 
-          onClick={() => setActiveTab('pengurus')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '8px',
-            fontSize: '13px',
-            fontWeight: 700,
-            background: activeTab === 'pengurus' ? '#3B7594' : '#e2e8f0',
-            color: activeTab === 'pengurus' ? '#ffffff' : '#334155'
-          }}
-        >
-          Manajemen Pengguna & Role ({users.length})
-        </button>
-        <button 
-          onClick={() => setActiveTab('matriks')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '8px',
-            fontSize: '13px',
-            fontWeight: 700,
-            background: activeTab === 'matriks' ? '#3B7594' : '#e2e8f0',
-            color: activeTab === 'matriks' ? '#ffffff' : '#334155'
-          }}
-        >
-          Matriks Hak Akses Role
-        </button>
-        <button 
-          onClick={() => setActiveTab('wilayah')}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '8px',
-            fontSize: '13px',
-            fontWeight: 700,
-            background: activeTab === 'wilayah' ? '#3B7594' : '#e2e8f0',
-            color: activeTab === 'wilayah' ? '#ffffff' : '#334155'
-          }}
-        >
-          Profil Wilayah RT 007
-        </button>
-      </div>
-
-      {/* TAB 1: USER & ROLE MANAGEMENT */}
-      {activeTab === 'pengurus' && (
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          padding: '24px',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          {/* Header Action & Info */}
-          <div style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '14px',
-            borderBottom: '1px solid #f1f5f9',
-            paddingBottom: '16px',
-            marginBottom: '20px'
+          <span style={{
+            width: '36px', height: '36px', borderRadius: '10px',
+            background: isAuthorized ? C.goodSoft : C.warnSoft,
+            color: isAuthorized ? C.good : C.warn,
+            display: 'flex', alignItems: 'center', justifyContent: 'center'
           }}>
-            <div>
-              <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a' }}>
-                Daftar Pengguna & Hak Akses RT 007
-              </h3>
-              <p style={{ fontSize: '13px', color: '#64748b', marginTop: '2px' }}>
-                {isAuthorized ? (
-                  <span style={{ color: '#16a34a', fontWeight: 600 }}>
-                    ✓ Anda memiliki wewenang untuk mengubah data user dan menetapkan role / hak akses.
-                  </span>
-                ) : (
-                  <span style={{ color: '#dc2626', fontWeight: 600 }}>
-                    ✕ Anda tidak memiliki hak edit. Hanya Ketua RT dan Sekretaris yang dapat mengedit user & role.
-                  </span>
-                )}
-              </p>
+            {isAuthorized ? <ShieldCheck size={18} /> : <ShieldAlert size={18} />}
+          </span>
+          <div>
+            <div style={{ fontSize: '12px', color: C.muted }}>Simulasi pengguna aktif (role-based access)</div>
+            <div style={{ fontSize: '14px', fontWeight: 800, color: C.ink }}>
+              Login sebagai <span style={{ color: C.primary }}>{currentUserRole}</span>
             </div>
-
-            {isAuthorized && (
-              <button 
-                onClick={() => setShowAddModal(true)}
-                style={{
-                  background: '#3B7594',
-                  color: '#ffffff',
-                  padding: '10px 18px',
-                  borderRadius: '10px',
-                  fontSize: '13px',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 12px rgba(59, 117, 148, 0.3)'
-                }}
-              >
-                <UserPlus size={18} /> Tambah Pengguna Baru
-              </button>
-            )}
           </div>
+        </div>
+        <select
+          className="dash-select"
+          style={{ width: 'auto' }}
+          value={currentUserRole}
+          onChange={(e) => onChangeCurrentRole(e.target.value)}
+          aria-label="Ganti akun simulasi"
+        >
+          <option value="Ketua RT">Ketua RT (bisa edit user & role)</option>
+          <option value="Sekretaris">Sekretaris (bisa edit user & role)</option>
+          <option value="Bendahara">Bendahara (tanpa akses edit)</option>
+        </select>
+      </div>
 
-          {/* User Cards Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '18px' }}>
-            {users.map((u) => (
-              <div 
-                key={u.id}
-                style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: '14px',
-                  padding: '20px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  transition: 'box-shadow 0.2s',
-                  position: 'relative'
-                }}
-              >
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                      <div style={{
-                        width: '44px',
-                        height: '44px',
-                        borderRadius: '12px',
-                        background: '#3B7594',
-                        color: '#fff',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 800,
-                        fontSize: '16px'
-                      }}>
-                        {u.avatarInitial || u.nama.charAt(0)}
-                      </div>
-                      <div>
-                        <h4 style={{ fontSize: '15px', fontWeight: 800, color: '#1e293b' }}>{u.nama}</h4>
-                        <span style={{ fontSize: '12px', color: '#64748b' }}>{u.jabatan}</span>
-                      </div>
-                    </div>
+      {/* ===== KPI ===== */}
+      <section className="dash-kpi-grid">
+        <StatTile icon={User} label="Total Pengguna" value={users.length} unit="akun" onClick={() => setActiveTab('pengurus')}>
+          <span>Pengurus RT 007</span>
+        </StatTile>
+        <StatTile icon={CheckCircle} iconBg={C.goodSoft} iconColor={C.good} label="Akun Aktif" value={activeUsers} unit="akun">
+          {users.length - activeUsers > 0
+            ? <Pill tone="warn" icon={AlertCircle}>{users.length - activeUsers} nonaktif</Pill>
+            : <Pill tone="good" icon={CheckCircle}>Semua aktif</Pill>}
+        </StatTile>
+        <StatTile icon={Key} label="Pengelola Role" value={editorCount} unit="akun" onClick={() => setActiveTab('matriks')}>
+          <span>Ketua RT & Sekretaris</span>
+        </StatTile>
+        <StatTile icon={Building} label="Wilayah" value={`RT ${RT_INFO.rt}`} unit={`/ RW ${RT_INFO.rw}`} onClick={() => setActiveTab('wilayah')}>
+          <span>{RT_INFO.kelurahan}</span>
+        </StatTile>
+      </section>
 
-                    <span style={{
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      padding: '3px 8px',
-                      borderRadius: '6px',
-                      background: u.status === 'Aktif' ? '#dcfce7' : '#fee2e2',
-                      color: u.status === 'Aktif' ? '#15803d' : '#b91c1c'
-                    }}>
-                      {u.status}
-                    </span>
-                  </div>
+      {/* ===== PANEL UTAMA ===== */}
+      <section className="dash-card dash-panel">
+        <SectionHeader
+          icon={panelHeader.icon}
+          title={panelHeader.title}
+          subtitle={panelHeader.subtitle}
+          actions={
+            <div className="dash-seg" role="tablist" aria-label="Sub menu pengaturan">
+              {SUB_TABS.map(t => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === t.key}
+                  className={`dash-seg-btn${activeTab === t.key ? ' active' : ''}`}
+                  onClick={() => setActiveTab(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          }
+        />
 
-                  <div style={{ fontSize: '12.5px', color: '#475569', display: 'flex', flexDirection: 'column', gap: '4px', marginBottom: '14px' }}>
-                    <div>📧 <strong>Email:</strong> {u.email}</div>
-                    <div>📱 <strong>WhatsApp:</strong> {u.telp}</div>
-                  </div>
-
-                  {/* Role Badge & Description */}
-                  <div style={{
-                    background: u.role.includes('Ketua') ? '#fef3c7' : u.role.includes('Sekretaris') ? '#e0f2fe' : '#f1f5f9',
-                    border: '1px solid rgba(0,0,0,0.06)',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    marginBottom: '16px'
-                  }}>
-                    <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', color: '#64748b' }}>
-                      Role / Hak Akses:
-                    </div>
-                    <div style={{
-                      fontSize: '13px',
-                      fontWeight: 800,
-                      color: u.role.includes('Ketua') ? '#92400e' : u.role.includes('Sekretaris') ? '#0369a1' : '#334155'
-                    }}>
-                      🛡️ {u.role}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Buttons for Authorized Users */}
-                <div style={{ display: 'flex', gap: '8px', borderTop: '1px solid #e2e8f0', paddingTop: '14px' }}>
-                  <button 
-                    onClick={() => handleOpenEdit(u)}
-                    disabled={!isAuthorized}
-                    style={{
-                      flex: 1,
-                      background: isAuthorized ? '#3B7594' : '#cbd5e1',
-                      color: '#ffffff',
-                      padding: '8px 14px',
-                      borderRadius: '8px',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '6px',
-                      cursor: isAuthorized ? 'pointer' : 'not-allowed'
-                    }}
-                    title={isAuthorized ? "Edit Profil & Role Pengguna" : "Hanya Ketua RT & Sekretaris yang dapat mengedit"}
-                  >
-                    <Edit3 size={15} /> Edit User & Role
-                  </button>
-
-                  {isAuthorized && u.role !== 'Ketua RT' && (
-                    <button 
-                      onClick={() => onDeleteUser(u.id)}
-                      style={{
-                        background: '#fee2e2',
-                        color: '#dc2626',
-                        padding: '8px 12px',
-                        borderRadius: '8px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                      title="Hapus Pengguna"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  )}
+        {activeTab === 'pengurus' && (
+          <>
+            <div className={`dash-privacy${isAuthorized ? '' : ' is-open'}`}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                {isAuthorized ? <ShieldCheck size={20} color={C.good} /> : <ShieldAlert size={20} color={C.warn} />}
+                <div style={{ fontSize: '12.5px', color: isAuthorized ? '#166534' : '#92400e', fontWeight: 700 }}>
+                  {isAuthorized
+                    ? 'Anda berwenang mengubah data pengguna dan menetapkan role / hak akses.'
+                    : 'Anda tidak memiliki hak edit. Hanya Ketua RT dan Sekretaris yang dapat mengubah pengguna & role.'}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
 
-      {/* TAB 2: MATRIKS HAK AKSES */}
-      {activeTab === 'matriks' && (
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          padding: '24px',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>
-            Matriks Hak Akses & Kewenangan Pengguna
-          </h3>
-          <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '20px' }}>
-            Ketua RT dan Sekretaris memiliki wewenang khusus dalam administrasi data dan peran pengguna sistem SI-WARGA 07
-          </p>
+            <div style={{ overflowX: 'auto', marginTop: '16px' }}>
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th>Pengguna</th>
+                    <th>Kontak</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th style={{ textAlign: 'right' }}>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <span style={{
+                            width: '36px', height: '36px', borderRadius: '10px', flexShrink: 0,
+                            background: C.primarySoft, color: C.primary, fontWeight: 800, fontSize: '13px',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center'
+                          }}>
+                            {u.avatarInitial || u.nama.charAt(0)}
+                          </span>
+                          <div>
+                            <div style={{ fontWeight: 700, color: C.ink }}>{u.nama}</div>
+                            <div style={{ fontSize: '11.5px', color: C.muted }}>{u.jabatan}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontSize: '12.5px', color: C.inkSoft }}>{u.email || '-'}</div>
+                        <div style={{ fontSize: '11.5px', color: C.muted, fontFamily: 'monospace' }}>{u.telp || '-'}</div>
+                      </td>
+                      <td><Pill tone="neutral" icon={Shield}>{u.role}</Pill></td>
+                      <td>
+                        {u.status === 'Aktif'
+                          ? <Pill tone="good" icon={CheckCircle}>Aktif</Pill>
+                          : <Pill tone="warn" icon={AlertCircle}>{u.status}</Pill>}
+                      </td>
+                      <td>
+                        <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            className="dash-btn"
+                            onClick={() => handleOpenEdit(u)}
+                            disabled={!isAuthorized}
+                            style={!isAuthorized ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                            title={isAuthorized ? 'Edit profil & role pengguna' : 'Hanya Ketua RT & Sekretaris yang dapat mengedit'}
+                          >
+                            <Edit3 size={14} /> Edit
+                          </button>
+                          {isAuthorized && u.role !== 'Ketua RT' && (
+                            <button
+                              type="button"
+                              className="dash-icon-btn is-danger"
+                              onClick={() => onDeleteUser(u.id)}
+                              title="Hapus pengguna"
+                              aria-label={`Hapus ${u.nama}`}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
 
+        {activeTab === 'matriks' && (
           <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <table className="dash-table">
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0', textAlign: 'left' }}>
-                  <th style={{ padding: '12px 16px' }}>Role / Peran</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'center' }}>Data Warga</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'center' }}>Keuangan & Iuran</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'center' }}>Pelayanan Surat</th>
-                  <th style={{ padding: '12px 14px', textAlign: 'center', background: '#fef3c7' }}>Edit User & Role</th>
+                <tr>
+                  <th>Role</th>
+                  <th>Data Warga</th>
+                  <th>Keuangan & Iuran</th>
+                  <th>Pelayanan Surat</th>
+                  <th>Edit User & Role</th>
                 </tr>
               </thead>
               <tbody>
-                <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '12px 16px', fontWeight: 800, color: '#92400e' }}>
-                    Ketua RT
-                  </td>
-                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 700 }}>Akses Penuh</td>
-                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 700 }}>Akses Penuh</td>
-                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 700 }}>Akses & TTD</td>
-                  <td style={{ textAlign: 'center', background: '#fef9c3', color: '#15803d', fontWeight: 800 }}>✓ BISA EDIT ROLE</td>
-                </tr>
-                <tr style={{ borderBottom: '1px solid #f1f5f9' }}>
-                  <td style={{ padding: '12px 16px', fontWeight: 800, color: '#0369a1' }}>
-                    Sekretaris
-                  </td>
-                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 700 }}>Akses Penuh</td>
-                  <td style={{ textAlign: 'center', color: '#64748b' }}>Lihat Laporan</td>
-                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 700 }}>Buat & Cetak</td>
-                  <td style={{ textAlign: 'center', background: '#fef9c3', color: '#15803d', fontWeight: 800 }}>✓ BISA EDIT ROLE</td>
-                </tr>
-                <tr>
-                  <td style={{ padding: '12px 16px', fontWeight: 700, color: '#15803d' }}>
-                    Bendahara
-                  </td>
-                  <td style={{ textAlign: 'center', color: '#64748b' }}>Lihat Data</td>
-                  <td style={{ textAlign: 'center', color: '#16a34a', fontWeight: 700 }}>Kelola Kas & Iuran</td>
-                  <td style={{ textAlign: 'center', color: '#dc2626', fontWeight: 700 }}>✕ Tidak Ada Akses</td>
-                  <td style={{ textAlign: 'center', color: '#dc2626' }}>✕ Tidak Bisa</td>
-                </tr>
+                {MATRIX.map(row => (
+                  <tr key={row.role}>
+                    <td style={{ fontWeight: 800, color: C.ink }}>{row.role}</td>
+                    {row.cells.map((cell, i) => <td key={i}>{cell}</td>)}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* TAB 3: PROFIL WILAYAH */}
-      {activeTab === 'wilayah' && (
-        <div style={{
-          background: '#ffffff',
-          borderRadius: '16px',
-          border: '1px solid #e2e8f0',
-          padding: '24px',
-          boxShadow: 'var(--shadow-sm)'
-        }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', marginBottom: '16px' }}>
-            Identitas Wilayah RT / RW
-          </h3>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '16px', fontSize: '13.5px' }}>
-            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px' }}>
-              <span style={{ color: '#64748b', fontSize: '12px' }}>Nama Rukun Tetangga (RT)</span>
-              <div style={{ fontWeight: 700, color: '#1e293b' }}>RT {RT_INFO.rt}</div>
-            </div>
-            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px' }}>
-              <span style={{ color: '#64748b', fontSize: '12px' }}>Nama Rukun Warga (RW)</span>
-              <div style={{ fontWeight: 700, color: '#1e293b' }}>RW {RT_INFO.rw}</div>
-            </div>
-            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px' }}>
-              <span style={{ color: '#64748b', fontSize: '12px' }}>Kelurahan</span>
-              <div style={{ fontWeight: 700, color: '#1e293b' }}>{RT_INFO.kelurahan}</div>
-            </div>
-            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px' }}>
-              <span style={{ color: '#64748b', fontSize: '12px' }}>Kecamatan</span>
-              <div style={{ fontWeight: 700, color: '#1e293b' }}>{RT_INFO.kecamatan}</div>
-            </div>
-            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px' }}>
-              <span style={{ color: '#64748b', fontSize: '12px' }}>Kota & Provinsi</span>
-              <div style={{ fontWeight: 700, color: '#1e293b' }}>{RT_INFO.kota}, {RT_INFO.provinsi}</div>
-            </div>
-            <div style={{ background: '#f8fafc', padding: '14px', borderRadius: '10px' }}>
-              <span style={{ color: '#64748b', fontSize: '12px' }}>Alamat Sekretariat Pos RT</span>
-              <div style={{ fontWeight: 700, color: '#1e293b' }}>{RT_INFO.alamatSekretariat}</div>
-            </div>
+        {activeTab === 'wilayah' && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '12px' }}>
+            {WILAYAH.map(w => (
+              <div key={w.label} style={{ background: '#f8fafc', border: `1px solid ${C.line}`, padding: '12px 14px', borderRadius: '12px' }}>
+                <div style={{ fontSize: '11.5px', color: C.muted, fontWeight: 600 }}>{w.label}</div>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: C.ink, marginTop: '2px' }}>{w.value}</div>
+              </div>
+            ))}
           </div>
-        </div>
-      )}
+        )}
+      </section>
 
       {/* MODAL 1: EDIT USER & ROLE (Fitur Khusus Ketua RT & Sekretaris) */}
       {editingUser && (
